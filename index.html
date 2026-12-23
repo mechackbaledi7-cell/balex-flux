@@ -1,0 +1,110 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Balex Flux</title>
+<style>
+:root{color-scheme:light;--b:#14365c;--o:#f2b93b;--f:#eef1f6;--g:#566377}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:#152033;font:16px system-ui,sans-serif}
+header{background:var(--b);color:#fff;padding:14px 16px;border-bottom:5px solid var(--o);display:flex;justify-content:space-between;align-items:center}
+main{max-width:720px;margin:auto;padding:16px}nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+button,input,select{font:inherit;min-height:44px;border-radius:10px;border:1px solid #cfd6e0;padding:8px 12px}
+button{background:var(--b);color:#fff;border:0;cursor:pointer}button.s{background:#fff;color:var(--b);border:1px solid var(--b)}button.on{background:var(--o);color:#152033}
+form{display:grid;gap:8px;background:#fff;padding:14px;border-radius:14px;margin-bottom:14px}input,select{width:100%;background:#fff;color:inherit}
+.l{background:#fff;border-bottom:1px solid var(--f);padding:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+small{color:var(--g);display:block}h2{font-size:18px;color:var(--b)}
+</style></head><body><header><b>Balex Flux</b><span id="etat"></span></header><main id="app">Chargement…</main>
+<script type="module">
+const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+const {initializeApp}=await import(V+'app.js');
+const A=await import(V+'auth.js'), D=await import(V+'firestore.js');
+const app=initializeApp({apiKey:"AIzaSyA0K-VaUIPr-iX8RnlwsVXQdV02XxHKcTo",authDomain:"balex-flux.firebaseapp.com",projectId:"balex-flux",storageBucket:"balex-flux.firebasestorage.app",messagingSenderId:"795766476915",appId:"1:795766476915:web:7359dfdb28479663285a06"});
+const auth=A.getAuth(app);
+const db=D.initializeFirestore(app,{localCache:D.persistentLocalCache({tabManager:D.persistentMultipleTabManager()})});
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+const $=s=>document.querySelector(s);
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const fail=e=>alert('Action refusée ou impossible : '+(e.code||e.message));
+const argent=(c,d)=>(c/100).toLocaleString('fr-FR')+' '+d;
+const opts=a=>a.map(x=>`<option>${h(x)}</option>`).join('');
+const TYPES=['Dîme','Offrande ordinaire','Prémices','Action de grâce','Construction','Mission','Aumône','Offrande spéciale'];
+const COMPTES=['Caisse','Banque','Mobile money'], FONDS=['Général','Construction','Mission','Social'];
+const ROLES=['tresorier','comptable','compteur','auditeur','responsable'];
+let user, moi, tab='Soldes', data={membres:[],contributions:[],depenses:[]}, stops=[], ecoutes=[], equipe=[], proprio=null;
+function couper(){ecoutes.forEach(f=>f());ecoutes=[];equipe=[];proprio=null;data={membres:[],contributions:[],depenses:[]}}
+const libre=()=>!['INPUT','SELECT'].includes(document.activeElement?.tagName);
+const can=(...r)=>r.includes(moi.role);
+const col=n=>D.collection(db,'eglises',moi.eglise,n);
+const ref=(n,id)=>D.doc(db,'eglises',moi.eglise,n,id);
+// Hors ligne, la promesse d'écriture attend le réseau : on ne bloque pas l'écran.
+const add=(n,o)=>D.addDoc(col(n),{...o,par:user.uid,parNom:moi.nom,creeLe:new Date().toISOString()}).catch(fail);
+const maj=(n,id,o)=>D.updateDoc(ref(n,id),o).catch(fail);
+
+A.onAuthStateChanged(auth,u=>{user=u;stops.forEach(f=>f());stops=[];couper();moi=null;tab='Soldes';
+ if(!u) return login();
+ stops.push(D.onSnapshot(D.doc(db,'users',u.uid),s=>{
+  if(!s.exists()) return creer();
+  const n=s.data();
+  if(moi&&moi.role===n.role&&moi.eglise===n.eglise) return;
+  couper(); moi=n; tab='Soldes';
+  if(!ROLES.includes(moi.role)) return retire();
+  for(const n of Object.keys(data)) ecoutes.push(D.onSnapshot(col(n),{includeMetadataChanges:true},q=>{
+   data[n]=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(b.creeLe||'').localeCompare(String(a.creeLe||'')));
+   $('#etat').textContent=q.metadata.hasPendingWrites?'À synchroniser':navigator.onLine?'En ligne':'Hors ligne';
+   // Ne pas effacer un formulaire en cours de saisie.
+   if(libre()) vue();},fail));
+  if(can('responsable')){
+   D.getDoc(D.doc(db,'eglises',moi.eglise)).then(e=>{proprio=e.data()?.owner;if(libre())vue()}).catch(()=>{});
+   ecoutes.push(D.onSnapshot(D.query(D.collection(db,'users'),D.where('eglise','==',moi.eglise)),q=>{
+    equipe=q.docs.map(d=>({...d.data(),id:d.id}));if(libre())vue()},fail));
+  }
+  vue();},fail));
+});
+function retire(){$('#app').innerHTML='<p>Votre accès à cette église a été retiré.</p><button class="s" id="out">Se déconnecter</button>';$('#out').onclick=()=>A.signOut(auth)}
+function login(){$('#app').innerHTML=`<form id="f"><h2>Connexion</h2><input name="email" type="email" placeholder="E-mail" required><input name="mdp" type="password" placeholder="Mot de passe (6 caractères minimum)" required><button>Se connecter</button><button class="s" name="new" value="1">Créer mon compte</button></form>`;
+ $('#f').onsubmit=e=>{e.preventDefault();const f=e.target;(e.submitter.name==='new'?A.createUserWithEmailAndPassword:A.signInWithEmailAndPassword)(auth,f.email.value,f.mdp.value).catch(fail)}}
+function creer(){$('#app').innerHTML=`<form id="f"><h2>Créer mon église</h2><input name="eglise" placeholder="Nom de l’église" required><input name="nom" placeholder="Votre nom" required><button>Créer</button></form><p>Vous rejoignez une église existante ? Donnez ce code à son responsable :<br><b>${h(user.uid)}</b></p><button class="s" id="out">Se déconnecter</button>`;
+ $('#out').onclick=()=>A.signOut(auth);
+ $('#f').onsubmit=e=>{e.preventDefault();const f=e.target,c=D.doc(D.collection(db,'eglises')),b=D.writeBatch(db);
+  b.set(c,{nom:f.eglise.value,owner:user.uid});b.set(D.doc(db,'users',user.uid),{eglise:c.id,role:'responsable',nom:f.nom.value});b.commit().catch(fail)}}
+
+const ligne=(a,b,c='')=>`<div class="l"><div>${a}<small>${b}</small></div><div>${c}</div></div>`;
+const btn=(act,id,t)=>`<button class="s" data-a="${act}" data-id="${h(id)}">${t}</button>`;
+const form=(titre,champs)=>`<form id="f"><h2>${titre}</h2>${champs}<button>Enregistrer</button></form>`;
+const montant='<input name="montant" type="number" min="0.01" step="0.01" placeholder="Montant" required><select name="devise"><option>CDF</option><option>USD</option></select>';
+function soldes(){const s={};for(const c of COMPTES)for(const d of ['CDF','USD'])s[c+'|'+d]=0;
+ data.contributions.filter(x=>x.statut==='confirme'&&valide(x)).forEach(x=>s[x.compte+'|'+x.devise]+=x.montant);
+ data.depenses.filter(x=>x.statut==='paye'&&valide(x)).forEach(x=>s[x.compte+'|'+x.devise]-=x.montant);return s}
+const valide=x=>COMPTES.includes(x.compte)&&['CDF','USD'].includes(x.devise)&&Number.isInteger(x.montant);
+const anomalies=()=>[...data.contributions.filter(x=>x.statut==='confirme'),...data.depenses.filter(x=>x.statut==='paye')].filter(x=>!valide(x)).length;
+function vue(){if(!moi)return;let out='';
+ if(tab==='Soldes') out=Object.entries(soldes()).map(([k,v])=>{const[c,d]=k.split('|');return ligne(h(c),h(d),`<b>${h(argent(v,d))}</b>`)}).join('');
+ if(tab==='Soldes'&&anomalies()) out+=`<p>Attention : ${anomalies()} écriture(s) sans compte ou montant valide, non comptée(s). À vérifier.</p>`;
+ if(tab==='Membres') out=(can('responsable','tresorier','comptable')?form('Nouveau membre','<input name="nom" placeholder="Nom complet" required><input name="tel" placeholder="Téléphone"><input name="dep" placeholder="Département">'):'')+data.membres.map(m=>ligne(h(m.nom),h([m.tel,m.dep].filter(Boolean).join(', ')))).join('');
+ if(tab==='Contributions') out=(can('auditeur')?'':form('Nouvelle contribution',`<select name="type">${opts(TYPES)}</select><select name="membre"><option value="">Collecte anonyme</option>${opts(data.membres.map(m=>m.nom))}</select>${montant}<select name="compte">${opts(COMPTES)}</select><select name="fonds">${opts(FONDS)}</select>`))+
+  data.contributions.map(x=>ligne(`${h(x.type)}, <b>${h(argent(x.montant,x.devise))}</b>`,h(`${x.membre||'Anonyme'}, ${x.compte}, ${String(x.creeLe||'').slice(0,10)}, saisi par ${x.parNom}, ${x.statut}${x.motif?' : '+x.motif:''}`),
+   (x.statut==='attente'&&x.par!==user.uid&&!can('auditeur')?btn('confirmer',x.id,'Confirmer'):'')+(x.statut!=='annule'&&can('responsable','tresorier')?btn('annuler',x.id,'Annuler'):''))).join('');
+ if(tab==='Dépenses') out=(can('auditeur')?'':form('Demande de dépense',`<input name="motif" placeholder="Motif" required>${montant}<select name="fonds">${opts(FONDS)}</select>`))+
+  data.depenses.map(x=>ligne(`${h(x.motif)}, <b>${h(argent(x.montant,x.devise))}</b>`,h(`Demandé par ${x.parNom}, ${x.statut}`),
+   x.statut==='demande'&&can('responsable')&&x.par!==user.uid?btn('approuver',x.id,'Approuver')+btn('refuser',x.id,'Refuser'):x.statut==='approuve'&&can('responsable','tresorier')?`<select id="c${h(x.id)}">${opts(COMPTES)}</select>`+btn('payer',x.id,'Payer'):'')).join('');
+ if(tab==='Équipe') out=form('Ajouter un utilisateur','<input name="uid" placeholder="Code donné par la personne" required><input name="nom" placeholder="Nom" required><select name="role">'+opts(ROLES)+'</select>')+equipe.filter(m=>m.id!==user.uid&&m.id!==proprio).map(m=>ligne(h(m.nom),h(m.role),
+  `<select id="r${h(m.id)}">${[...ROLES,'retire'].map(r=>`<option${r===m.role?' selected':''}>${r}</option>`).join('')}</select>`+btn('role',m.id,'Changer'))).join('');
+ const tabs=['Soldes','Membres','Contributions','Dépenses',...(can('responsable')?['Équipe']:[])];
+ $('#app').innerHTML=`<nav>${tabs.map(t=>`<button class="${t===tab?'on':'s'}" data-t="${t}">${t}</button>`).join('')}<button class="s" data-a="sortir">Quitter</button></nav>${out||'<p>Rien à afficher pour le moment.</p>'}`;
+ const f=$('#f');if(f)f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));
+  if(v.montant)v.montant=Math.round(v.montant*100);
+  if(tab==='Membres')add('membres',v);
+  if(tab==='Contributions')add('contributions',{...v,statut:'attente'});
+  if(tab==='Dépenses')add('depenses',{...v,statut:'demande'});
+  if(tab==='Équipe')D.setDoc(D.doc(db,'users',v.uid.trim()),{eglise:moi.eglise,nom:v.nom,role:v.role}).then(()=>alert('Utilisateur ajouté')).catch(fail);
+  f.reset();document.activeElement.blur();vue()};
+}
+$('#app').addEventListener('click',e=>{const{t,a,id}=e.target.dataset;
+ if(t){tab=t;vue()}
+ if(a==='sortir')A.signOut(auth);
+ if(a==='role'){const r=document.getElementById('r'+id).value;
+  if(confirm('Appliquer le rôle « '+r+' » ?'))D.updateDoc(D.doc(db,'users',id),{role:r}).catch(fail)}
+ if(a==='confirmer')maj('contributions',id,{statut:'confirme',confirmePar:user.uid});
+ if(a==='annuler'){const m=prompt('Motif de l’annulation');if(m)maj('contributions',id,{statut:'annule',motif:m,annulePar:user.uid})}
+ if(a==='approuver'||a==='refuser')maj('depenses',id,{statut:a==='approuver'?'approuve':'refuse',approuvePar:user.uid});
+ if(a==='payer'){const x=data.depenses.find(d=>d.id===id),compte=document.getElementById('c'+id).value;
+  if(soldes()[compte+'|'+x.devise]<x.montant)return alert('Solde insuffisant sur ce compte.');
+  maj('depenses',id,{statut:'paye',compte,payePar:user.uid})}
+});
+</script></body></html>
