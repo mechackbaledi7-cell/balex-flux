@@ -6,14 +6,22 @@ header{background:var(--b);color:#fff;padding:14px 16px;border-bottom:5px solid 
 main{max-width:720px;margin:auto;padding:16px}nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
 button,input,select{font:inherit;min-height:44px;border-radius:10px;border:1px solid #cfd6e0;padding:8px 12px}
 button{background:var(--b);color:#fff;border:0;cursor:pointer}button.s{background:#fff;color:var(--b);border:1px solid var(--b)}button.on{background:var(--o);color:#152033}
-form{display:grid;gap:8px;background:#fff;padding:14px;border-radius:14px;margin-bottom:14px}input,select{width:100%;background:#fff;color:inherit}
+label{display:grid;gap:4px;font-size:13px;color:var(--g)}form{display:grid;gap:8px;background:#fff;padding:14px;border-radius:14px;margin-bottom:14px}input,select{width:100%;background:#fff;color:inherit}
 .l{background:#fff;border-bottom:1px solid var(--f);padding:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 small{color:var(--g);display:block}h2{font-size:18px;color:var(--b)}h3{font-size:15px;color:var(--g);margin:14px 0 4px}
 .recu{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;white-space:pre-line}
 .l{border:0;border-radius:12px;margin-bottom:8px;padding:14px 16px}button,input,select{border-radius:12px}
 .total{background:var(--b);color:#fff;border-radius:16px;padding:20px;margin-bottom:12px}.total b{display:block;font-size:30px;margin:4px 0}.total span{color:#f2cd73}
+.marque{display:flex;align-items:center;gap:12px}.marque svg{flex:none}.marque b{display:block;font-size:18px}.marque i{display:block;font-style:normal;font-size:13px;color:#f2cd73}#etat{font-size:12px;text-align:right}
+header{border-bottom:0;gap:8px}main{padding-bottom:90px}
+nav{position:fixed;left:0;right:0;bottom:0;margin:0;gap:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#fff;border-top:1px solid #dfe4ec}
+nav button,nav button.s,nav button.on{background:#fff;color:var(--g);border:0;border-top:3px solid transparent;border-radius:0;min-height:56px;padding:4px 0;font-size:12px}
+nav button.on{color:var(--b);font-weight:700;border-top-color:var(--o)}
+.deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}.case{background:#fff;border-radius:14px;padding:14px}
+.puces{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.menu{display:block;width:100%;text-align:left;margin-bottom:8px;background:#fff;color:var(--b);min-height:52px}
+.principal{display:block;width:100%;margin-bottom:12px;background:var(--o);color:#152033;font-weight:700;min-height:52px}
 @media print{header,nav,.noprint{display:none}body{background:#fff}}
-</style></head><body><header><b>Balex Flux</b><span id="etat"></span></header><main id="app">Chargement…</main>
+</style></head><body><header><div class="marque"><svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Logo Balex Flux"><rect width="100" height="100" rx="24" fill="#14365c" stroke="#fff" stroke-width="3"/><g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></g></svg><div><b>BALEX FLUX</b><i>Chaque don suivi, chaque bien protégé.</i></div></div><span id="etat"></span></header><main id="app">Chargement…</main>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const {initializeApp}=await import(V+'app.js');
@@ -30,11 +38,16 @@ const opts=a=>a.map(x=>`<option>${h(x)}</option>`).join('');
 const TYPES=['Dîme','Offrande ordinaire','Prémices','Action de grâce','Construction','Mission','Aumône','Offrande spéciale'];
 const COMPTES=['Caisse','Banque','Mobile money'], FONDS=['Général','Construction','Mission','Social'];
 const ROLES=['tresorier','comptable','compteur','auditeur','responsable'];
-let user, moi, tab='Soldes', data={membres:[],contributions:[],depenses:[]}, stops=[], ecoutes=[], equipe=[], proprio=null;
-let nomEglise='', recu=null, mois='', groupe='', cherche='';
-function couper(){recu=null;mois='';groupe='';cherche='';nomEglise='';ecoutes.forEach(f=>f());ecoutes=[];equipe=[];proprio=null;data={membres:[],contributions:[],depenses:[]}}
+const vide=()=>({membres:[],contributions:[],depenses:[],presences:[],activites:[],promesses:[],budgets:[],services:[]});
+let manque=false;
+let user, moi, tab='Soldes', data=vide(), stops=[], ecoutes=[], equipe=[], proprio=null;
+let nomEglise='', recu=null, mois='', groupe='', cherche='', saisie=false, filtre='';
+function couper(){recu=null;mois='';groupe='';cherche='';saisie=false;filtre='';nomEglise='';ecoutes.forEach(f=>f());ecoutes=[];equipe=[];proprio=null;data=vide();manque=false}
 const libre=()=>!['INPUT','SELECT'].includes(document.activeElement?.tagName);
 const can=(...r)=>r.includes(moi.role);
+// Les noms des fidèles (dîmes, promesses) sont réservés à ces rôles.
+const voitNoms=()=>can('responsable','tresorier','comptable','auditeur');
+const gere=()=>can('responsable','tresorier','comptable');
 const col=n=>D.collection(db,'eglises',moi.eglise,n);
 const ref=(n,id)=>D.doc(db,'eglises',moi.eglise,n,id);
 // Hors ligne, la promesse d'écriture attend le réseau : on ne bloque pas l'écran.
@@ -49,11 +62,23 @@ A.onAuthStateChanged(auth,u=>{user=u;stops.forEach(f=>f());stops=[];couper();moi
   if(moi&&moi.role===n.role&&moi.eglise===n.eglise&&moi.nom===n.nom) return;
   couper(); moi=n; tab='Soldes';
   if(!ROLES.includes(moi.role)) return retire();
-  for(const n of Object.keys(data)) ecoutes.push(D.onSnapshot(col(n),{includeMetadataChanges:true},q=>{
-   data[n]=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>String(b.creeLe||'').localeCompare(String(a.creeLe||'')));
+  const trier=l=>l.sort((a,b)=>String(b.creeLe||'').localeCompare(String(a.creeLe||'')));
+  const ecouter=(source,recevoir,erreur)=>ecoutes.push(D.onSnapshot(source,{includeMetadataChanges:true},q=>{
+   recevoir(q.docs.map(d=>({...d.data(),id:d.id})));
    $('#etat').textContent=q.metadata.hasPendingWrites?'À synchroniser':navigator.onLine?'En ligne':'Hors ligne';
    // Ne pas effacer un formulaire en cours de saisie.
-   if(libre()) vue();},fail));
+   if(libre()) vue();},erreur));
+  for(const n of Object.keys(data)){
+   if(n==='promesses'&&!voitNoms()) continue;
+   if(n==='contributions'&&!voitNoms()){
+    // Le compteur ne reçoit que ses saisies et les collectes anonymes.
+    const lots=[[],[]];
+    [['par',user.uid],['membre','']].forEach(([champ,v],i)=>ecouter(D.query(col(n),D.where(champ,'==',v)),l=>{
+     lots[i]=l;data[n]=trier([...new Map(lots.flat().map(x=>[x.id,x])).values()])},fail));
+    continue;}
+   const nouveau=!['membres','contributions','depenses'].includes(n);
+   ecouter(col(n),l=>data[n]=trier(l),nouveau?()=>{manque=true;if(libre())vue()}:fail);
+  }
   if(can('responsable')){
    D.getDoc(D.doc(db,'eglises',moi.eglise)).then(e=>{proprio=e.data()?.owner;if(libre())vue()}).catch(()=>{});
    ecoutes.push(D.onSnapshot(D.query(D.collection(db,'users'),D.where('eglise','==',moi.eglise)),q=>{
@@ -63,8 +88,10 @@ A.onAuthStateChanged(auth,u=>{user=u;stops.forEach(f=>f());stops=[];couper();moi
   vue();},fail));
 });
 function retire(){$('#app').innerHTML='<p>Votre accès à cette église a été retiré.</p><button class="s" id="out">Se déconnecter</button>';$('#out').onclick=()=>A.signOut(auth)}
-function login(){$('#app').innerHTML=`<form id="f"><h2>Connexion</h2><input name="email" type="email" placeholder="E-mail" required><input name="mdp" type="password" placeholder="Mot de passe (6 caractères minimum)" required><button>Se connecter</button><button class="s" name="new" value="1">Créer mon compte</button></form>`;
- $('#f').onsubmit=e=>{e.preventDefault();const f=e.target;(e.submitter.name==='new'?A.createUserWithEmailAndPassword:A.signInWithEmailAndPassword)(auth,f.email.value,f.mdp.value).catch(fail)}}
+function login(){$('#app').innerHTML=`<form id="f"><h2>Connexion</h2><input name="email" type="email" placeholder="E-mail" required><input name="mdp" type="password" placeholder="Mot de passe (6 caractères minimum)" required><button>Se connecter</button><button type="button" class="s" id="oubli">Mot de passe oublié ?</button><button class="s" name="new" value="1">Créer mon compte</button></form>`;
+ $('#f').onsubmit=e=>{e.preventDefault();const f=e.target;(e.submitter.name==='new'?A.createUserWithEmailAndPassword:A.signInWithEmailAndPassword)(auth,f.email.value,f.mdp.value).catch(fail)};brancherOubli()}
+function brancherOubli(){$('#oubli').onclick=()=>{const m=$('#f').email.value.trim()||prompt('Votre adresse e-mail');if(!m)return;
+ A.sendPasswordResetEmail(auth,m).then(()=>alert('Si un compte existe pour cette adresse, un e-mail vient d’être envoyé. Vérifiez aussi les spams.')).catch(fail)}}
 function creer(){$('#app').innerHTML=`<form id="f"><h2>Créer mon église</h2><input name="eglise" placeholder="Nom de l’église" required><input name="nom" placeholder="Votre nom" required><button>Créer</button></form><p>Vous rejoignez une église existante ? Donnez ce code à son responsable :<br><b>${h(user.uid)}</b></p><button class="s" id="out">Se déconnecter</button>`;
  $('#out').onclick=()=>A.signOut(auth);
  $('#f').onsubmit=e=>{e.preventDefault();const f=e.target,c=D.doc(D.collection(db,'eglises')),b=D.writeBatch(db);
@@ -93,7 +120,7 @@ function texteRapport(){const L=[`RAPPORT ${mois}, ${nomEglise}`],som=(a,cle)=>{
 const partage=(txt,num='')=>window.open('https://wa.me/'+num+'?text='+encodeURIComponent(txt),'_blank');
 const actions=`<div class="noprint"><button data-a="wa">Envoyer par WhatsApp</button> <button class="s" data-a="imprimer">Imprimer</button></div>`;
 function membres(){const peut=can('responsable','tresorier','comptable');
- const un=m=>ligne(h(m.nom),h([m.tel,m.famille&&'Famille '+m.famille,m.dep].filter(Boolean).join(', ')),peut?btn('modifier',m.id,'Modifier'):'');
+ const un=m=>ligne(h(m.nom),h([m.tel,m.famille&&'Famille '+m.famille,m.dep].filter(Boolean).join(', ')),(tel(m.tel)?btn('message',m.id,'WhatsApp'):'')+(peut?btn('modifier',m.id,'Modifier'):''));
  const tri=[...data.membres].sort((a,b)=>String(a.nom).localeCompare(String(b.nom)));
  let liste=tri.map(un).join('');
  if(groupe){const g=new Map();tri.forEach(m=>{const k=String(m[groupe]||'').trim()||'Non renseigné';g.set(k,[...(g.get(k)||[]),m])});
@@ -106,39 +133,88 @@ function accueil(){const s=soldes(),somme=d=>COMPTES.reduce((t,c)=>t+s[c+'|'+d],
  data.depenses.filter(x=>x.statut==='paye'&&valide(x)&&FONDS.includes(x.fonds)).forEach(x=>f[x.fonds+'|'+x.devise]-=x.montant);
  const bloc=(noms,v)=>noms.map(n=>ligne(h(n),'',`<b>${h(argent(v[n+'|CDF'],'CDF'))}</b><small>${h(argent(v[n+'|USD'],'USD'))}</small>`)).join('');
  const att=data.contributions.filter(x=>x.statut==='attente').length, dem=data.depenses.filter(x=>x.statut==='demande').length;
+ if(!voitNoms()) return '<div class="deux"><button data-a="nouveau" data-id="Contributions">+ Entrée</button><button class="s" data-a="nouveau" data-id="Dépenses">+ Dépense</button></div>'+(att?ligne('Entrées à confirmer','',btn('voir','Contributions',att+' à voir')):'');
  return `<div class="total">Total disponible, ${h(nomEglise)}<b>${h(argent(somme('CDF'),'CDF'))}</b><span>${h(argent(somme('USD'),'USD'))}</span></div>`
-  +(att?ligne('Contributions à confirmer','',`<b>${att}</b>`):'')+(dem?ligne('Dépenses à approuver','',`<b>${dem}</b>`):'')
-  +'<h2>Par compte</h2>'+bloc(COMPTES,s)+'<h2>Par fonds</h2>'+bloc(FONDS,f)}
+  +(can('auditeur')?'':'<div class="deux"><button data-a="nouveau" data-id="Contributions">+ Entrée</button><button class="s" data-a="nouveau" data-id="Dépenses">+ Dépense</button></div>')
+  +(att||dem?'<h2>À faire</h2>':'')+(att?ligne('Entrées à confirmer','',btn('voir','Contributions',att+' à voir')):'')+(dem?ligne('Dépenses à approuver','',btn('voir','Dépenses',dem+' à voir')):'')
+  +'<h2>Par fonds</h2><div class="deux">'+FONDS.map(n=>`<div class="case"><small>${h(n)}</small><b>${h(argent(f[n+'|CDF'],'CDF'))}</b><small>${h(argent(f[n+'|USD'],'USD'))}</small></div>`).join('')+'</div>'
+  +'<h2>Par compte</h2>'+bloc(COMPTES,s)}
 function filtrer(){const q=cherche.toLowerCase();document.querySelectorAll('#app .l').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none')}
+const saisir=(titre,f)=>can('auditeur')?'':saisie?f+'<button class="s principal" data-a="fermer">Fermer</button>':`<button class="principal" data-a="nouveau" data-id="${tab}">+ ${titre}</button>`;
+const puces=l=>'<div class="puces">'+l.map(([v,t])=>`<button class="${filtre===v?'on':'s'}" data-v="${v}">${t}</button>`).join('')+'</div>';
+const PLUS=()=>['Présences','Calendrier','Services',...(voitNoms()?['Promesses','Budget','Rapport']:[]),...(gere()?['Export']:[]),...(can('responsable')?['Équipe']:[])];
+const tel=t=>{let n=String(t||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n='243'+n.slice(1);return n.length>=11?n:''};
+const aujourdhui=()=>new Date().toLocaleDateString('fr-CA');
+const champ=(nom,titre,type='text',v='')=>`<label>${titre}<input name="${nom}" type="${type}" value="${h(v)}" ${type==='number'?'min="0" step="1"':''} required></label>`;
+const suppr=(c,id)=>can('responsable')?btn('suppr',c+'/'+id,'Supprimer'):'';
+const ajout=(titre,champs)=>saisie?form(titre,champs)+'<button class="s principal" data-a="fermer">Fermer</button>':`<button class="principal" data-a="nouveau" data-id="${tab}">+ ${titre}</button>`;
+function presences(){const peut=can('responsable','tresorier','comptable','compteur');
+ return (peut?ajout('Présences au culte',champ('date','Date','date',aujourdhui())+champ('culte','Culte')+champ('hommes','Hommes','number')+champ('femmes','Femmes','number')+champ('enfants','Enfants','number')):'')
+ +[...data.presences].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(p=>ligne(`${h(p.culte)}, <b>${h(p.hommes+p.femmes+p.enfants)}</b>`,h(`${jour(p.date)} : ${p.hommes} hommes, ${p.femmes} femmes, ${p.enfants} enfants`),suppr('presences',p.id))).join('')}
+function calendrier(){return (gere()?ajout('Nouvelle activité',champ('date','Date','date',aujourdhui())+champ('heure','Heure','time')+champ('titre','Activité')):'')
+ +[...data.activites].sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure)).filter(x=>x.date>=aujourdhui()).map(x=>ligne(h(x.titre),h(`${jour(x.date)} à ${x.heure}`),suppr('activites',x.id))).join('')}
+function services(){return (gere()?ajout('Planning de service',champ('date','Date','date',aujourdhui())+champ('equipe','Équipe (accueil, chorale…)')+champ('personnes','Personnes de service')):'')
+ +[...data.services].sort((a,b)=>String(a.date).localeCompare(String(b.date))).filter(x=>x.date>=aujourdhui()).map(x=>ligne(`${h(jour(x.date))}, <b>${h(x.equipe)}</b>`,h(x.personnes),btn('partager',x.id,'WhatsApp')+suppr('services',x.id))).join('')}
+function verse(p){return data.contributions.filter(x=>x.statut==='confirme'&&valide(x)&&x.membre===p.membre&&x.fonds===p.fonds&&x.devise===p.devise&&x.creeLe>=p.creeLe).reduce((t,x)=>t+x.montant,0)}
+function promesses(){return (gere()?ajout('Nouvelle promesse',`<select name="membre" required><option value="">Choisir le fidèle</option>${opts(data.membres.map(m=>m.nom))}</select>`+montant+`<select name="fonds">${opts(FONDS)}</select>`+champ('echeance','Échéance','date')):'')
+ +data.promesses.map(p=>ligne(`${h(p.membre)}, <b>${h(argent(p.montant,p.devise))}</b>`,h(`${p.fonds}, échéance ${jour(p.echeance)}, versé ${argent(verse(p),p.devise)}`),suppr('promesses',p.id))).join('')
+ +'<small>Versé : contributions confirmées du fidèle, même fonds et même devise, depuis la promesse.</small>'}
+function budgets(){const an=new Date().getFullYear();
+ return (gere()?ajout('Prévoir un budget',champ('annee','Année','number',an)+`<select name="fonds">${opts(FONDS)}</select>`+montant):'')
+ +data.budgets.map(b=>{const d=data.depenses.filter(x=>x.statut==='paye'&&valide(x)&&x.fonds===b.fonds&&x.devise===b.devise&&new Date(x.creeLe).getFullYear()===b.annee).reduce((t,x)=>t+x.montant,0),pc=Math.round(d*100/b.montant);
+  return ligne(`${h(b.fonds)} ${h(b.annee)}, <b>${h(argent(b.montant,b.devise))}</b>`,h(`Dépensé ${argent(d,b.devise)} (${pc} %)${pc>=100?' : dépassé':pc>=80?' : attention':''}`),suppr('budgets',b.id))}).join('')}
+function csv(lignes){return '\ufeff'+lignes.map(l=>l.map(v=>{let t=String(v??'');if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'}).join(';')).join('\r\n')}
+function telecharger(nom,texte,type){const u=URL.createObjectURL(new Blob([texte],{type})),l=document.createElement('a');l.href=u;l.download=nom;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)}
+const nombre=c=>(c/100).toFixed(2).replace('.',',');
+function exporter(quoi){const j=aujourdhui();
+ if(quoi==='contributions')return telecharger(`entrees ${j}.csv`,csv([['Date','Nature','Fidèle','Montant','Devise','Compte','Fonds','Statut','Saisi par'],...data.contributions.map(x=>[jour(x.creeLe),x.type,x.membre,nombre(x.montant),x.devise,x.compte,x.fonds,x.statut,x.parNom])]),'text/csv');
+ if(quoi==='depenses')return telecharger(`depenses ${j}.csv`,csv([['Date','Motif','Montant','Devise','Fonds','Statut','Compte','Demandé par'],...data.depenses.map(x=>[jour(x.creeLe),x.motif,nombre(x.montant),x.devise,x.fonds,x.statut,x.compte,x.parNom])]),'text/csv');
+ if(quoi==='membres')return telecharger(`membres ${j}.csv`,csv([['Nom','Téléphone','Famille','Département'],...data.membres.map(m=>[m.nom,m.tel,m.famille,m.dep])]),'text/csv');
+ telecharger(`sauvegarde balex flux ${j}.json`,JSON.stringify({eglise:nomEglise,date:j,donnees:data},null,1),'application/json')}
+function exports(){return [['contributions','Entrées pour Excel'],['depenses','Dépenses pour Excel'],['membres','Membres pour Excel'],['tout','Sauvegarde complète']].map(([v,t])=>`<button class="menu" data-a="export" data-id="${v}">${t}</button>`).join('')+'<small>Ces fichiers contiennent des noms et des montants. Gardez-les en lieu sûr.</small>'}
+const MODULES={'Présences':presences,Calendrier:calendrier,Services:services,Promesses:promesses,Budget:budgets,Export:exports};
 function vue(){if(!moi)return;let out='';
  if(recu){const x=data.contributions.find(c=>c.id===recu);if(x&&x.statut==='confirme'){$('#app').innerHTML=`<div class="recu">${h(texteRecu(x))}</div>${actions}<p class="noprint"><button class="s" data-a="retour">Retour</button></p>`;return}recu=null}
  if(tab==='Soldes') out=accueil();
  if(tab==='Soldes'&&anomalies()) out+=`<p>Attention : ${anomalies()} écriture(s) sans compte ou montant valide, non comptée(s). À vérifier.</p>`;
  if(tab==='Membres') out=membres();
- if(tab==='Contributions') out=(can('auditeur')?'':form('Nouvelle contribution',`<select name="type">${opts(TYPES)}</select><select name="membre"><option value="">Collecte anonyme</option>${opts(data.membres.map(m=>m.nom))}</select>${montant}<select name="compte">${opts(COMPTES)}</select><select name="fonds">${opts(FONDS)}</select>`))+
-  data.contributions.map(x=>ligne(`${h(x.type)}, <b>${h(argent(x.montant,x.devise))}</b>`,h(`${x.membre||'Anonyme'}, ${x.compte}, ${String(x.creeLe||'').slice(0,10)}, saisi par ${x.parNom}, ${x.statut}${x.motif?' : '+x.motif:''}`),
+ if(tab==='Contributions') out=saisir('Nouvelle entrée',form('Nouvelle entrée',`<select name="type">${opts(TYPES)}</select><select name="membre"><option value="">Collecte anonyme</option>${opts(data.membres.map(m=>m.nom))}</select>${montant}<select name="compte">${opts(COMPTES)}</select><select name="fonds">${opts(FONDS)}</select>`))+puces([['','Toutes'],['attente','À confirmer'],['confirme','Confirmées']])+
+  data.contributions.filter(x=>!filtre||x.statut===filtre).map(x=>ligne(`${h(x.type)}, <b>${h(argent(x.montant,x.devise))}</b>`,h(`${x.membre||'Anonyme'}, ${x.compte}, ${String(x.creeLe||'').slice(0,10)}, saisi par ${x.parNom}, ${x.statut}${x.motif?' : '+x.motif:''}`),
    (x.statut==='attente'&&x.par!==user.uid&&!can('auditeur')?btn('confirmer',x.id,'Confirmer'):'')+(x.statut==='confirme'?btn('recu',x.id,'Reçu'):'')+(x.statut!=='annule'&&can('responsable','tresorier')?btn('annuler',x.id,'Annuler'):''))).join('');
- if(tab==='Dépenses') out=(can('auditeur')?'':form('Demande de dépense',`<input name="motif" placeholder="Motif" required>${montant}<select name="fonds">${opts(FONDS)}</select>`))+
+ if(tab==='Dépenses') out=saisir('Nouvelle dépense',form('Demande de dépense',`<input name="motif" placeholder="Motif" required>${montant}<select name="fonds">${opts(FONDS)}</select>`))+
   data.depenses.map(x=>ligne(`${h(x.motif)}, <b>${h(argent(x.montant,x.devise))}</b>`,h(`Demandé par ${x.parNom}, ${x.statut}`),
    x.statut==='demande'&&can('responsable')&&x.par!==user.uid?btn('approuver',x.id,'Approuver')+btn('refuser',x.id,'Refuser'):x.statut==='approuve'&&can('responsable','tresorier')?`<select id="c${h(x.id)}">${opts(COMPTES)}</select>`+btn('payer',x.id,'Payer'):'')).join('');
  if(tab==='Équipe') out=form('Ajouter un utilisateur','<input name="uid" placeholder="Code donné par la personne" required><input name="nom" placeholder="Nom" required><select name="role">'+opts(ROLES)+'</select>')+equipe.filter(m=>m.id!==user.uid&&m.id!==proprio).map(m=>ligne(h(m.nom),h(m.role),
   `<select id="r${h(m.id)}">${[...ROLES,'retire'].map(r=>`<option${r===m.role?' selected':''}>${r}</option>`).join('')}</select>`+btn('role',m.id,'Changer'))).join('');
  if(tab==='Rapport'){mois=mois||moisDe(new Date().toISOString());out=`<input type="month" id="mois" value="${h(mois)}" class="noprint"><div class="recu">${h(texteRapport())}</div>${actions}<small class="noprint">Aucun nom de fidèle. Les dépenses sont classées selon le mois de la demande.</small>`}
  if(['Contributions','Dépenses','Membres'].includes(tab)) out=`<input id="q" type="search" placeholder="Rechercher un nom, une date, un statut" value="${h(cherche)}" style="margin-bottom:10px">`+out;
- const tabs=['Soldes','Membres','Contributions','Dépenses','Rapport',...(can('responsable')?['Équipe']:[])];
- $('#app').innerHTML=`<nav>${tabs.map(t=>`<button class="${t===tab?'on':'s'}" data-t="${t}">${t}</button>`).join('')}<button class="s" data-a="sortir">Quitter</button></nav>${out||'<p>Rien à afficher pour le moment.</p>'}`;
+ if(MODULES[tab]) out=(manque&&tab!=='Export'?'<p>Publiez les nouvelles règles Firebase pour utiliser ce module.</p>':'')+MODULES[tab]();
+ if(tab==='Plus') out=PLUS().map(t=>`<button class="menu" data-t="${t}">${{Rapport:'Rapport mensuel',Équipe:'Équipe et rôles',Export:'Export et sauvegarde',Services:'Équipes de service',Budget:'Budget',Présences:'Présences au culte'}[t]||t}</button>`).join('')+'<button class="menu" data-a="sortir">Se déconnecter</button>';
+ const titres={Soldes:nomEglise||'Accueil',Contributions:'Entrées',Équipe:'Équipe et rôles',Rapport:'Rapport mensuel',Export:'Export et sauvegarde',Services:'Équipes de service',Présences:'Présences au culte'};
+ const nav=[['Soldes','Accueil'],['Contributions','Entrées'],['Dépenses','Dépenses'],['Membres','Membres'],['Plus','Plus']];
+ $('#app').innerHTML=`<h2 class="noprint">${h(titres[tab]||tab)}</h2>${out||'<p>Rien à afficher pour le moment.</p>'}<nav>${nav.map(([t,n])=>`<button class="${t===tab||(t==='Plus'&&PLUS().includes(tab))?'on':'s'}" data-t="${t}">${n}</button>`).join('')}</nav>`;
  const f=$('#f');if(f)f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));
   if(v.montant)v.montant=Math.round(v.montant*100);
   if(tab==='Membres')add('membres',v);
+  const nb=x=>Math.max(0,Math.round(Number(x)||0));
+  if(tab==='Présences')add('presences',{date:v.date,culte:v.culte,hommes:nb(v.hommes),femmes:nb(v.femmes),enfants:nb(v.enfants)});
+  if(tab==='Calendrier')add('activites',v);
+  if(tab==='Services')add('services',v);
+  if(tab==='Promesses')add('promesses',v);
+  if(tab==='Budget')add('budgets',{...v,annee:nb(v.annee)});
   if(tab==='Contributions')add('contributions',{...v,statut:'attente'});
   if(tab==='Dépenses')add('depenses',{...v,statut:'demande'});
   if(tab==='Équipe')D.setDoc(D.doc(db,'users',v.uid.trim()),{eglise:moi.eglise,nom:v.nom,role:v.role}).then(()=>alert('Utilisateur ajouté')).catch(fail);
-  f.reset();document.activeElement.blur();vue()};
+  f.reset();document.activeElement.blur();saisie=false;vue()};
  const q=$('#q');if(q){q.oninput=()=>{cherche=q.value;filtrer()};if(cherche)filtrer()}
  const sel=$('#mois');if(sel)sel.onchange=()=>{if(sel.value){mois=sel.value;sel.blur();vue()}};
 }
-$('#app').addEventListener('click',e=>{const{t,a,id,g}=e.target.dataset;
- if(t){tab=t;recu=null;cherche='';vue()}
+$('#app').addEventListener('click',e=>{const{t,a,id,g,v}=e.target.dataset;
+ if(t){tab=t;recu=null;cherche='';saisie=false;filtre='';vue()}
+ if(v!==undefined){filtre=v;vue()}
+ if(a==='nouveau'){tab=id;saisie=true;recu=null;cherche='';filtre='';vue();window.scrollTo(0,0)}
+ if(a==='voir'){tab=id;saisie=false;cherche='';filtre=id==='Contributions'?'attente':'';vue()}
+ if(a==='fermer'){saisie=false;vue()}
  if(g!==undefined){groupe=g;vue()}
  if(a==='recu'){recu=id;vue()}
  if(a==='retour'){recu=null;vue()}
@@ -148,6 +224,10 @@ $('#app').addEventListener('click',e=>{const{t,a,id,g}=e.target.dataset;
   const famille=prompt('Famille',m.famille||'');if(famille===null)return;const dep=prompt('Département',m.dep||'');if(dep===null)return;
   maj('membres',id,{tel,famille,dep})}
  if(a==='sortir')A.signOut(auth);
+ if(a==='message'){const m=data.membres.find(y=>y.id===id),t=prompt('Message à '+m.nom,'Bonjour '+m.nom+', ');if(t)partage(t,tel(m.tel))}
+ if(a==='partager'){const x=data.services.find(y=>y.id===id);partage(`Service ${x.equipe}, le ${jour(x.date)} : ${x.personnes}`)}
+ if(a==='export')exporter(id);
+ if(a==='suppr'&&confirm('Supprimer cette ligne ?')){const[c,i]=id.split('/');D.deleteDoc(ref(c,i)).catch(fail)}
  if(a==='role'){const r=document.getElementById('r'+id).value;
   if(confirm('Appliquer le rôle « '+r+' » ?'))D.updateDoc(D.doc(db,'users',id),{role:r}).catch(fail)}
  if(a==='confirmer')maj('contributions',id,{statut:'confirme',confirmePar:user.uid});
