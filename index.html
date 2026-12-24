@@ -10,6 +10,8 @@ form{display:grid;gap:8px;background:#fff;padding:14px;border-radius:14px;margin
 .l{background:#fff;border-bottom:1px solid var(--f);padding:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 small{color:var(--g);display:block}h2{font-size:18px;color:var(--b)}h3{font-size:15px;color:var(--g);margin:14px 0 4px}
 .recu{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;white-space:pre-line}
+.l{border:0;border-radius:12px;margin-bottom:8px;padding:14px 16px}button,input,select{border-radius:12px}
+.total{background:var(--b);color:#fff;border-radius:16px;padding:20px;margin-bottom:12px}.total b{display:block;font-size:30px;margin:4px 0}.total span{color:#f2cd73}
 @media print{header,nav,.noprint{display:none}body{background:#fff}}
 </style></head><body><header><b>Balex Flux</b><span id="etat"></span></header><main id="app">Chargement…</main>
 <script type="module">
@@ -29,8 +31,8 @@ const TYPES=['Dîme','Offrande ordinaire','Prémices','Action de grâce','Constr
 const COMPTES=['Caisse','Banque','Mobile money'], FONDS=['Général','Construction','Mission','Social'];
 const ROLES=['tresorier','comptable','compteur','auditeur','responsable'];
 let user, moi, tab='Soldes', data={membres:[],contributions:[],depenses:[]}, stops=[], ecoutes=[], equipe=[], proprio=null;
-let nomEglise='', recu=null, mois='', groupe='';
-function couper(){recu=null;mois='';groupe='';nomEglise='';ecoutes.forEach(f=>f());ecoutes=[];equipe=[];proprio=null;data={membres:[],contributions:[],depenses:[]}}
+let nomEglise='', recu=null, mois='', groupe='', cherche='';
+function couper(){recu=null;mois='';groupe='';cherche='';nomEglise='';ecoutes.forEach(f=>f());ecoutes=[];equipe=[];proprio=null;data={membres:[],contributions:[],depenses:[]}}
 const libre=()=>!['INPUT','SELECT'].includes(document.activeElement?.tagName);
 const can=(...r)=>r.includes(moi.role);
 const col=n=>D.collection(db,'eglises',moi.eglise,n);
@@ -98,9 +100,19 @@ function membres(){const peut=can('responsable','tresorier','comptable');
   liste=[...g].sort((a,b)=>a[0].localeCompare(b[0])).map(([k,l])=>`<h3>${h(k)} (${l.length})</h3>`+l.map(un).join('')).join('')}
  return (peut?form('Nouveau membre','<input name="nom" placeholder="Nom complet" required><input name="tel" placeholder="Téléphone"><input name="famille" placeholder="Famille"><input name="dep" placeholder="Département">'):'')
   +['|Tous','famille|Par famille','dep|Par département'].map(o=>{const[v,t]=o.split('|');return `<button class="${groupe===v?'on':'s'}" data-g="${v}">${t}</button> `}).join('')+liste}
+function accueil(){const s=soldes(),somme=d=>COMPTES.reduce((t,c)=>t+s[c+'|'+d],0),f={};
+ for(const n of FONDS)for(const d of ['CDF','USD'])f[n+'|'+d]=0;
+ data.contributions.filter(x=>x.statut==='confirme'&&valide(x)&&FONDS.includes(x.fonds)).forEach(x=>f[x.fonds+'|'+x.devise]+=x.montant);
+ data.depenses.filter(x=>x.statut==='paye'&&valide(x)&&FONDS.includes(x.fonds)).forEach(x=>f[x.fonds+'|'+x.devise]-=x.montant);
+ const bloc=(noms,v)=>noms.map(n=>ligne(h(n),'',`<b>${h(argent(v[n+'|CDF'],'CDF'))}</b><small>${h(argent(v[n+'|USD'],'USD'))}</small>`)).join('');
+ const att=data.contributions.filter(x=>x.statut==='attente').length, dem=data.depenses.filter(x=>x.statut==='demande').length;
+ return `<div class="total">Total disponible, ${h(nomEglise)}<b>${h(argent(somme('CDF'),'CDF'))}</b><span>${h(argent(somme('USD'),'USD'))}</span></div>`
+  +(att?ligne('Contributions à confirmer','',`<b>${att}</b>`):'')+(dem?ligne('Dépenses à approuver','',`<b>${dem}</b>`):'')
+  +'<h2>Par compte</h2>'+bloc(COMPTES,s)+'<h2>Par fonds</h2>'+bloc(FONDS,f)}
+function filtrer(){const q=cherche.toLowerCase();document.querySelectorAll('#app .l').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none')}
 function vue(){if(!moi)return;let out='';
  if(recu){const x=data.contributions.find(c=>c.id===recu);if(x&&x.statut==='confirme'){$('#app').innerHTML=`<div class="recu">${h(texteRecu(x))}</div>${actions}<p class="noprint"><button class="s" data-a="retour">Retour</button></p>`;return}recu=null}
- if(tab==='Soldes') out=Object.entries(soldes()).map(([k,v])=>{const[c,d]=k.split('|');return ligne(h(c),h(d),`<b>${h(argent(v,d))}</b>`)}).join('');
+ if(tab==='Soldes') out=accueil();
  if(tab==='Soldes'&&anomalies()) out+=`<p>Attention : ${anomalies()} écriture(s) sans compte ou montant valide, non comptée(s). À vérifier.</p>`;
  if(tab==='Membres') out=membres();
  if(tab==='Contributions') out=(can('auditeur')?'':form('Nouvelle contribution',`<select name="type">${opts(TYPES)}</select><select name="membre"><option value="">Collecte anonyme</option>${opts(data.membres.map(m=>m.nom))}</select>${montant}<select name="compte">${opts(COMPTES)}</select><select name="fonds">${opts(FONDS)}</select>`))+
@@ -112,6 +124,7 @@ function vue(){if(!moi)return;let out='';
  if(tab==='Équipe') out=form('Ajouter un utilisateur','<input name="uid" placeholder="Code donné par la personne" required><input name="nom" placeholder="Nom" required><select name="role">'+opts(ROLES)+'</select>')+equipe.filter(m=>m.id!==user.uid&&m.id!==proprio).map(m=>ligne(h(m.nom),h(m.role),
   `<select id="r${h(m.id)}">${[...ROLES,'retire'].map(r=>`<option${r===m.role?' selected':''}>${r}</option>`).join('')}</select>`+btn('role',m.id,'Changer'))).join('');
  if(tab==='Rapport'){mois=mois||moisDe(new Date().toISOString());out=`<input type="month" id="mois" value="${h(mois)}" class="noprint"><div class="recu">${h(texteRapport())}</div>${actions}<small class="noprint">Aucun nom de fidèle. Les dépenses sont classées selon le mois de la demande.</small>`}
+ if(['Contributions','Dépenses','Membres'].includes(tab)) out=`<input id="q" type="search" placeholder="Rechercher un nom, une date, un statut" value="${h(cherche)}" style="margin-bottom:10px">`+out;
  const tabs=['Soldes','Membres','Contributions','Dépenses','Rapport',...(can('responsable')?['Équipe']:[])];
  $('#app').innerHTML=`<nav>${tabs.map(t=>`<button class="${t===tab?'on':'s'}" data-t="${t}">${t}</button>`).join('')}<button class="s" data-a="sortir">Quitter</button></nav>${out||'<p>Rien à afficher pour le moment.</p>'}`;
  const f=$('#f');if(f)f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));
@@ -121,10 +134,11 @@ function vue(){if(!moi)return;let out='';
   if(tab==='Dépenses')add('depenses',{...v,statut:'demande'});
   if(tab==='Équipe')D.setDoc(D.doc(db,'users',v.uid.trim()),{eglise:moi.eglise,nom:v.nom,role:v.role}).then(()=>alert('Utilisateur ajouté')).catch(fail);
   f.reset();document.activeElement.blur();vue()};
+ const q=$('#q');if(q){q.oninput=()=>{cherche=q.value;filtrer()};if(cherche)filtrer()}
  const sel=$('#mois');if(sel)sel.onchange=()=>{if(sel.value){mois=sel.value;sel.blur();vue()}};
 }
 $('#app').addEventListener('click',e=>{const{t,a,id,g}=e.target.dataset;
- if(t){tab=t;recu=null;vue()}
+ if(t){tab=t;recu=null;cherche='';vue()}
  if(g!==undefined){groupe=g;vue()}
  if(a==='recu'){recu=id;vue()}
  if(a==='retour'){recu=null;vue()}
