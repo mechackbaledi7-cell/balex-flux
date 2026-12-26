@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Balex Flux</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Balex Flux</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#14365c"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{color-scheme:light;--b:#14365c;--o:#f2b93b;--f:#eef1f6;--g:#566377}
 *{box-sizing:border-box}body{margin:0;background:var(--f);color:#152033;font:16px system-ui,sans-serif}
@@ -26,7 +26,17 @@ nav button.on{color:var(--b);font-weight:700;border-top-color:var(--o)}
 .invit{border-bottom:1px dashed #777;padding:10px 4px;font:14px/1.45 Georgia,serif;break-inside:avoid;display:flex;flex-direction:column}.invit .tete{margin-bottom:4px;padding-bottom:4px}.invit .tete img{width:40px;height:40px}.invit .tete b{font-size:14px}.invit .titre{margin:4px 0}.invit .signe{margin-top:auto;min-height:36px}
 @page{size:A4;margin:8mm}
 @media print{header,nav,.noprint{display:none!important}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{padding:0;max-width:none}.page{border-radius:0;padding:0;margin:0}.invit{height:90mm;overflow:hidden}}
-</style></head><body><header><div class="marque"><svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Logo Balex Flux"><rect width="100" height="100" rx="24" fill="#14365c" stroke="#fff" stroke-width="3"/><g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></g></svg><div><b>BALEX FLUX</b><i>Chaque don suivi, chaque bien protégé.</i></div></div><span id="etat"></span></header><main id="app">Chargement…</main>
+</style></head><body><header><div class="marque"><svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Logo Balex Flux"><rect width="100" height="100" rx="24" fill="#14365c" stroke="#fff" stroke-width="3"/><g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></g></svg><div><b>BALEX FLUX</b><i>Chaque don suivi, chaque bien protégé.</i></div></div><span id="etat"></span></header><div id="inst" class="noprint" hidden style="background:#fff;border-bottom:3px solid #f2b93b;padding:14px 16px"><b>Installer Balex Flux sur ce téléphone</b><small id="aide"></small><button id="oui">Installer</button> <button class="s" id="non">Plus tard</button></div>
+<script>
+(()=>{const g=i=>document.getElementById(i);let invite=null;
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+g('inst').hidden=false;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();invite=e;g('inst').hidden=false;g('aide').textContent=''});
+g('oui').onclick=async()=>{if(invite){invite.prompt();const r=await invite.userChoice;invite=null;if(r.outcome==='accepted')g('inst').hidden=true;return}
+ g('aide').textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'Dans Safari : touchez Partager, puis « Sur l’écran d’accueil ».':'Dans Chrome : touchez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ». Il est peut-être déjà installé.'};
+g('non').onclick=()=>g('inst').hidden=true;
+addEventListener('appinstalled',()=>g('inst').hidden=true)})();
+</script><main id="app">Chargement…</main>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const {initializeApp}=await import(V+'app.js');
