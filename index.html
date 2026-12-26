@@ -6,7 +6,7 @@ header{background:var(--b);color:#fff;padding:14px 16px;border-bottom:5px solid 
 main{max-width:720px;margin:auto;padding:16px}nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
 button,input,select{font:inherit;min-height:44px;border-radius:10px;border:1px solid #cfd6e0;padding:8px 12px}
 button{background:var(--b);color:#fff;border:0;cursor:pointer}button.s{background:#fff;color:var(--b);border:1px solid var(--b)}button.on{background:var(--o);color:#152033}
-label{display:grid;gap:4px;font-size:13px;color:var(--g)}form{display:grid;gap:8px;background:#fff;padding:14px;border-radius:14px;margin-bottom:14px}input,select{width:100%;background:#fff;color:inherit}
+label{display:grid;gap:4px;font-size:13px;color:var(--g)}form{display:grid;gap:8px;background:#fff;padding:14px;border-radius:14px;margin-bottom:14px}input,select,textarea{width:100%;background:#fff;color:inherit}textarea{font:inherit;border:1px solid #cfd6e0;border-radius:12px;padding:10px 12px}
 .l{background:#fff;border-bottom:1px solid var(--f);padding:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 small{color:var(--g);display:block}h2{font-size:18px;color:var(--b)}h3{font-size:15px;color:var(--g);margin:14px 0 4px}
 .recu{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;white-space:pre-line}
@@ -20,7 +20,12 @@ nav button.on{color:var(--b);font-weight:700;border-top-color:var(--o)}
 .deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}.case{background:#fff;border-radius:14px;padding:14px}
 .puces{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}.menu{display:block;width:100%;text-align:left;margin-bottom:8px;background:#fff;color:var(--b);min-height:52px}
 .principal{display:block;width:100%;margin-bottom:12px;background:var(--o);color:#152033;font-weight:700;min-height:52px}
-@media print{header,nav,.noprint{display:none}body{background:#fff}}
+.page{background:#fff;color:#111;border-radius:12px;padding:20px;margin-bottom:12px;font:15px/1.55 Georgia,serif;overflow-wrap:anywhere}
+.tete{display:flex;gap:12px;align-items:center;border-bottom:3px double var(--b);padding-bottom:8px;margin-bottom:10px}.tete img{width:64px;height:64px;object-fit:contain;flex:none}.tete b{display:block;font-size:19px;color:var(--b);text-transform:uppercase}.tete small{color:#333}
+.titre{text-align:center;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--b);margin:14px 0}.droite{text-align:right}.corps{white-space:pre-line;text-align:justify}.signe{margin-top:24px;text-align:right;min-height:110px}
+.invit{border-bottom:1px dashed #777;padding:10px 4px;font:14px/1.45 Georgia,serif;break-inside:avoid;display:flex;flex-direction:column}.invit .tete{margin-bottom:4px;padding-bottom:4px}.invit .tete img{width:40px;height:40px}.invit .tete b{font-size:14px}.invit .titre{margin:4px 0}.invit .signe{margin-top:auto;min-height:36px}
+@page{size:A4;margin:8mm}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{padding:0;max-width:none}.page{border-radius:0;padding:0;margin:0}.invit{height:90mm;overflow:hidden}}
 </style></head><body><header><div class="marque"><svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Logo Balex Flux"><rect width="100" height="100" rx="24" fill="#14365c" stroke="#fff" stroke-width="3"/><g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></g></svg><div><b>BALEX FLUX</b><i>Chaque don suivi, chaque bien protégé.</i></div></div><span id="etat"></span></header><main id="app">Chargement…</main>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
@@ -38,12 +43,13 @@ const opts=a=>a.map(x=>`<option>${h(x)}</option>`).join('');
 const TYPES=['Dîme','Offrande ordinaire','Prémices','Action de grâce','Construction','Mission','Aumône','Offrande spéciale','Collecte carburant','Collecte instruments','Salubrité','Loyer','Électricité et eau','Soutien au pasteur','Vœu','Semence','Offrande des enfants','Solidarité'];
 const COMPTES=['Caisse','Banque','Mobile money'], FONDS=['Général','Construction','Mission','Social'];
 const ROLES=['tresorier','comptable','compteur','auditeur','responsable'];
-const vide=()=>({membres:[],contributions:[],depenses:[],presences:[],activites:[],promesses:[],budgets:[],services:[]});
+const vide=()=>({membres:[],contributions:[],depenses:[],presences:[],activites:[],promesses:[],budgets:[],services:[],biens:[],registres:[],visiteurs:[],lettres:[]});
+let fiche={}, ouvert=null;
 let manque=false;
 let user, moi, tab='Soldes', data=vide(), stops=[], ecoutes=[], equipe=[], proprio=null;
 let nomEglise='', recu=null, mois='', groupe='', cherche='', saisie=false, filtre='';
-function couper(){recu=null;mois='';groupe='';cherche='';saisie=false;filtre='';nomEglise='';ecoutes.forEach(f=>f());ecoutes=[];equipe=[];proprio=null;data=vide();manque=false}
-const libre=()=>!['INPUT','SELECT'].includes(document.activeElement?.tagName);
+function couper(){recu=null;mois='';groupe='';cherche='';saisie=false;filtre='';nomEglise='';fiche={};ouvert=null;ecoutes.forEach(f=>f());ecoutes=[];equipe=[];proprio=null;data=vide();manque=false}
+const libre=()=>!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName);
 const can=(...r)=>r.includes(moi.role);
 // Les noms des fidèles (dîmes, promesses) sont réservés à ces rôles.
 const voitNoms=()=>can('responsable','tresorier','comptable','auditeur');
@@ -69,7 +75,7 @@ A.onAuthStateChanged(auth,u=>{user=u;stops.forEach(f=>f());stops=[];couper();moi
    // Ne pas effacer un formulaire en cours de saisie.
    if(libre()) vue();},erreur));
   for(const n of Object.keys(data)){
-   if(n==='promesses'&&!voitNoms()) continue;
+   if(['promesses','registres','visiteurs','lettres'].includes(n)&&!voitNoms()) continue;
    if(n==='contributions'&&!voitNoms()){
     // Le compteur ne reçoit que ses saisies et les collectes anonymes.
     const lots=[[],[]];
@@ -84,7 +90,7 @@ A.onAuthStateChanged(auth,u=>{user=u;stops.forEach(f=>f());stops=[];couper();moi
    ecoutes.push(D.onSnapshot(D.query(D.collection(db,'users'),D.where('eglise','==',moi.eglise)),q=>{
     equipe=q.docs.map(d=>({...d.data(),id:d.id}));if(libre())vue()},fail));
   }
-  D.getDoc(D.doc(db,'eglises',moi.eglise)).then(e=>{nomEglise=e.data()?.nom||'';if(libre())vue()}).catch(()=>{});
+  D.getDoc(D.doc(db,'eglises',moi.eglise)).then(e=>{fiche=e.data()||{};nomEglise=fiche.nom||'';if(libre())vue()}).catch(()=>{});
   vue();},fail));
 });
 function retire(){$('#app').innerHTML='<p>Votre accès à cette église a été retiré.</p><button class="s" id="out">Se déconnecter</button>';$('#out').onclick=()=>A.signOut(auth)}
@@ -142,7 +148,8 @@ function accueil(){const s=soldes(),somme=d=>COMPTES.reduce((t,c)=>t+s[c+'|'+d],
 function filtrer(){const q=cherche.toLowerCase();document.querySelectorAll('#app .l').forEach(l=>l.style.display=l.textContent.toLowerCase().includes(q)?'':'none')}
 const saisir=(titre,f)=>can('auditeur')?'':saisie?f+'<button class="s principal" data-a="fermer">Fermer</button>':`<button class="principal" data-a="nouveau" data-id="${tab}">+ ${titre}</button>`;
 const puces=l=>'<div class="puces">'+l.map(([v,t])=>`<button class="${filtre===v?'on':'s'}" data-v="${v}">${t}</button>`).join('')+'</div>';
-const PLUS=()=>['Présences','Calendrier','Services',...(voitNoms()?['Promesses','Budget','Rapport']:[]),...(gere()?['Export']:[]),...(can('responsable')?['Équipe']:[])];
+const PLUS=()=>['Biens',...(voitNoms()?['Lettres','Invitations','Registres','Nouveaux venus']:[]),'Présences','Calendrier','Services',...(voitNoms()?['Promesses','Budget','Rapport']:[]),...(can('responsable')?['Église']:[]),...(gere()?['Export']:[]),...(can('responsable')?['Équipe']:[])];
+const GROUPES=[['Patrimoine',['Biens']],['Secrétariat',['Lettres','Invitations','Registres']],['Vie de l’église',['Nouveaux venus','Présences','Calendrier','Services']],['Finances',['Promesses','Budget','Rapport']],['Administration',['Église','Export','Équipe']]];
 const tel=t=>{let n=String(t||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n='243'+n.slice(1);return n.length>=11?n:''};
 const aujourdhui=()=>new Date().toLocaleDateString('fr-CA');
 const champ=(nom,titre,type='text',v='')=>`<label>${titre}<input name="${nom}" type="${type}" value="${h(v)}" ${type==='number'?'min="0" step="1"':''} required></label>`;
@@ -172,9 +179,79 @@ function exporter(quoi){const j=aujourdhui();
  if(quoi==='membres')return telecharger(`membres ${j}.csv`,csv([['Nom','Téléphone','Famille','Département'],...data.membres.map(m=>[m.nom,m.tel,m.famille,m.dep])]),'text/csv');
  telecharger(`sauvegarde balex flux ${j}.json`,JSON.stringify({eglise:nomEglise,date:j,donnees:data},null,1),'application/json')}
 function exports(){return [['contributions','Entrées pour Excel'],['depenses','Dépenses pour Excel'],['membres','Membres pour Excel'],['tout','Sauvegarde complète']].map(([v,t])=>`<button class="menu" data-a="export" data-id="${v}">${t}</button>`).join('')+'<small>Ces fichiers contiennent des noms et des montants. Gardez-les en lieu sûr.</small>'}
-const MODULES={'Présences':presences,Calendrier:calendrier,Services:services,Promesses:promesses,Budget:budgets,Export:exports};
+
+// Saisie libre : facultative ou obligatoire, avec longueur limitée.
+const texte=(nom,titre,v='',requis=false,max=80)=>`<label>${titre}<input name="${nom}" value="${h(v)}" maxlength="${max}"${requis?' required':''}></label>`;
+const ETATS=['Bon','À réparer','Perdu'];
+function biens(){const peut=gere();
+ return (peut?ajout('Nouveau bien',texte('nom','Nom (chaise, micro…)','',true)+champ('quantite','Quantité','number',1)+`<label>État<select name="etat">${opts(ETATS)}</select></label>`+texte('lieu','Lieu')+texte('responsable','Personne responsable')+texte('achat','Date d’achat (facultatif)')+texte('valeur','Valeur d’achat (facultatif)')):'')
+ +[...data.biens].sort((a,b)=>String(a.nom).localeCompare(String(b.nom))).map(b=>ligne(`${h(b.nom)}, <b>${h(b.quantite)}</b>`,
+  h([b.etat,b.lieu,b.responsable&&'Responsable : '+b.responsable,b.achat&&'Acheté : '+b.achat,b.valeur&&'Valeur : '+b.valeur].filter(Boolean).join(', '))
+  +(b.pretA?'<br>'+h(`Prêté à ${b.pretA}, retour prévu : ${b.retour}`):'')+(b.controle?'<br>'+h(`Inventaire du ${jour(b.controle)} : ${b.present?'présent':'MANQUANT'}`):''),
+  peut?btn('present',b.id,'Présent')+btn('manquant',b.id,'Manquant')+(b.pretA?btn('rendu',b.id,'Rendu'):btn('preter',b.id,'Prêter'))+btn('etat',b.id,'Modifier')+suppr('biens',b.id):'')).join('')}
+const ACTES={'Baptême':['ATTESTATION DE BAPTÊME',x=>`Nous attestons que ${x.personne} a reçu le baptême le ${jour(x.date)}${x.lieu?' à '+x.lieu:''}${x.officiant?', par '+x.officiant:''}.`],
+ 'Mariage':['ATTESTATION DE BÉNÉDICTION NUPTIALE',x=>`Nous attestons que le mariage de ${x.personne} a été béni dans notre église le ${jour(x.date)}${x.lieu?' à '+x.lieu:''}${x.officiant?', par '+x.officiant:''}.`],
+ 'Présentation d’enfant':['ATTESTATION DE PRÉSENTATION D’ENFANT',x=>`Nous attestons que l’enfant ${x.personne} a été présenté au Seigneur le ${jour(x.date)}${x.lieu?' à '+x.lieu:''}${x.officiant?', par '+x.officiant:''}.`],
+ 'Décès':null};
+function registres(){return (gere()?ajout('Inscrire au registre',`<label>Registre<select name="type">${opts(Object.keys(ACTES))}</select></label>`+texte('personne','Nom complet (ou des deux époux)','',true,120)+champ('date','Date','date',aujourdhui())+texte('lieu','Lieu')+texte('officiant','Officiant')):'')
+ +[...data.registres].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(x=>ligne(h(x.personne),h(`${x.type}, le ${jour(x.date)}`),(ACTES[x.type]?btn('ouvrir','registres/'+x.id,'Attestation'):'')+suppr('registres',x.id))).join('')}
+function venus(){const d=new Date();d.setDate(d.getDate()-30);const limite=d.toLocaleDateString('fr-CA');
+ const un=x=>ligne(h(x.nom),h([`Venu le ${jour(x.date)}`,x.tel,x.invite&&'Invité par '+x.invite].filter(Boolean).join(', ')),(tel(x.tel)?btn('accueillir',x.id,'WhatsApp'):'')+suppr('visiteurs',x.id));
+ const tri=[...data.visiteurs].sort((a,b)=>String(b.date).localeCompare(String(a.date))),neufs=tri.filter(x=>x.date>=limite),anciens=tri.filter(x=>x.date<limite);
+ return (gere()?ajout('Nouveau venu',texte('nom','Nom complet','',true)+texte('tel','Téléphone')+champ('date','Date de la visite','date',aujourdhui())+texte('invite','Invité par')):'')
+ +(neufs.length?'<h3>Depuis moins d’un mois</h3>'+neufs.map(un).join(''):'')+(anciens.length?'<h3>Visites de plus d’un mois</h3>'+anciens.map(un).join(''):'')}
+const MODELES={lettre:{
+ 'Recommandation':['Lettre de recommandation','Nous recommandons …, membre de notre église, à votre bienveillance. Nous témoignons de sa bonne conduite et de sa participation à la vie de l’église.\n\nNous vous remercions de l’accueil que vous lui réserverez.'],
+ 'Attestation de membre':['Attestation de membre','Nous attestons que … est membre de notre église depuis …\n\nLa présente attestation lui est délivrée pour servir et valoir ce que de droit.'],
+ 'Convocation':['Convocation','Nous avons l’honneur de vous inviter à prendre part à la réunion prévue le … à … .\n\nOrdre du jour :\n1. …\n2. …\n\nVotre présence est vivement souhaitée.'],
+ 'Remerciement':['Lettre de remerciement','Au nom de toute l’église, nous vous remercions sincèrement pour …\n\nQue Dieu vous bénisse abondamment.'],
+ 'Demande d’autorisation':['Demande d’autorisation','Nous avons l’honneur de solliciter votre autorisation pour organiser … le … à … .\n\nNous nous engageons à respecter les lois et l’ordre public.\n\nDans l’attente d’une suite favorable, veuillez agréer l’expression de notre haute considération.'],
+ 'Lettre libre':['','']},
+ invitation:{
+ 'Chorale invitée':['Invitation à une chorale','Nous avons la joie d’inviter votre chorale à louer le Seigneur avec nous. Merci de confirmer votre présence.'],
+ 'Prédicateur ou orateur':['Invitation à un orateur','Nous avons l’honneur de vous inviter à apporter la Parole lors de notre programme. Merci de confirmer votre disponibilité.'],
+ 'Marathon de prière':['Invitation au marathon de prière','Venez prier avec nous. Venez avec foi : Dieu répond à la prière.'],
+ 'Convention ou veillée':['Invitation','Nous avons la joie de vous inviter à ce temps de louange, de prière et d’enseignement.'],
+ 'Église sœur':['Invitation à une église sœur','Dans la communion fraternelle, nous invitons votre église à prendre part à notre programme.'],
+ 'Évangélisation':['Vous êtes invité','Venez tel que vous êtes. Une parole d’espérance vous attend. Entrée libre.']}};
+const choix=g=>Object.keys(MODELES[g]);
+function courrier(genre){const inv=genre==='invitation',m=choix(genre)[0],[objet,corps]=MODELES[genre][m];
+ return (gere()?ajout(inv?'Nouvelle invitation':'Nouvelle lettre',`<label>Modèle<select name="modele" id="modele" data-genre="${genre}">${opts(choix(genre))}</select></label>`
+  +texte('destinataire',inv?'Invité (vide : à écrire à la main)':'Destinataire','',!inv,60)+texte('objet',inv?'Titre':'Objet',objet,true,70)
+  +`<label>Texte<textarea name="texte" rows="${inv?4:10}" maxlength="${inv?300:2500}" required>${h(corps)}</textarea></label>`
+  +(inv?champ('dateEvt','Date de l’événement','date',aujourdhui())+champ('heure','Heure','time')+texte('lieu','Lieu',fiche.adresse||'',true,80):'')
+  +texte('signataire','Signataire',moi.nom,true,50)+texte('fonction','Fonction','Pasteur',true,40)):'')
+ +data.lettres.filter(x=>x.genre===genre).map(x=>ligne(h(x.objet),h([x.destinataire,jour(x.creeLe)].filter(Boolean).join(', ')),btn('ouvrir','lettres/'+x.id,'Ouvrir')+suppr('lettres',x.id))).join('')}
+const logoSur=v=>/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(v||'')?v:'';
+const contacts=()=>[fiche.adresse,fiche.telPasteur&&'Pasteur : '+fiche.telPasteur,fiche.contacts].filter(Boolean).join(' | ');
+const tete=()=>`<div class="tete">${logoSur(fiche.logo)?`<img src="${logoSur(fiche.logo)}" alt="">`:''}<div><b>${h(nomEglise)}</b><small>${h(contacts())}</small></div></div>`;
+const numeroRef=x=>x.id.slice(-6).toUpperCase();
+const signature=(nom,fonction)=>`<div class="signe">${h(fonction)}<br><br><br><b>${h(nom)}</b><br><small>Signature et cachet</small></div>`;
+function feuille(c,x){
+ if(c==='registres')return `<div class="page">${tete()}<div class="droite">N° ${h(numeroRef(x))}<br>Le ${h(jour(new Date().toISOString()))}</div><div class="titre">${h(ACTES[x.type][0])}</div><p class="corps">${h(ACTES[x.type][1](x))}</p><p>En foi de quoi la présente attestation est délivrée.</p>${signature('','Le Pasteur')}</div>`;
+ if(x.genre==='invitation'){const une=`<div class="invit">${tete()}<div class="titre">${h(x.objet)}</div><div>À : <b>${h(x.destinataire||'……………………………………')}</b></div><div>${h(x.texte)}</div><div><b>${h(jour(x.dateEvt))} à ${h(x.heure)}</b>, ${h(x.lieu)}</div>${signature2(x)}</div>`;
+  return `<div class="page">${une+une+une}</div>`}
+ return `<div class="page">${tete()}<div class="droite">Le ${h(jour(x.creeLe))}</div><div>Réf. : ${h(numeroRef(x))}</div><p class="droite">À : <b>${h(x.destinataire)}</b></p><p><b>Objet : ${h(x.objet)}</b></p><div class="corps">${h(x.texte)}</div>${signature(x.signataire,x.fonction)}</div>`}
+const signature2=x=>`<div class="signe"><b>${h(x.signataire)}</b>, ${h(x.fonction)}</div>`;
+function texteFeuille(c,x){
+ if(c==='registres')return [nomEglise,ACTES[x.type][0],'',ACTES[x.type][1](x),'',contacts()].join('\n');
+ if(x.genre==='invitation')return [nomEglise,x.objet,'',x.destinataire?'À : '+x.destinataire:'',x.texte,'',`${jour(x.dateEvt)} à ${x.heure}, ${x.lieu}`,`${x.signataire}, ${x.fonction}`,contacts()].join('\n');
+ return [nomEglise,'Objet : '+x.objet,'À : '+x.destinataire,'',x.texte,'',`${x.signataire}, ${x.fonction}`,contacts()].join('\n')}
+const trouve=()=>ouvert&&data[ouvert.c].find(x=>x.id===ouvert.id);
+function eglise(){return (logoSur(fiche.logo)?`<img src="${logoSur(fiche.logo)}" alt="Logo de l’église" style="max-width:120px;display:block;margin-bottom:10px">`:'')
+ +form('Adresse et numéros',texte('adresse','Adresse de l’église',fiche.adresse,false,120)+texte('telPasteur','Numéro du pasteur',fiche.telPasteur,false,30)+texte('contacts','Autres contacts',fiche.contacts,false,100))
+ +'<form><label>Logo de l’église (image)<input type="file" id="logo" accept="image/*"></label></form>'}
+function majEglise(o){const avant=fiche;fiche={...fiche,...o};D.updateDoc(D.doc(db,'eglises',moi.eglise),o).catch(e=>{fiche=avant;vue();fail(e)})}
+function lireLogo(fichier){const u=URL.createObjectURL(fichier),i=new Image();
+ i.onload=()=>{const k=Math.min(1,240/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);
+  const g=c.getContext('2d');g.drawImage(i,0,0,c.width,c.height);let d=c.toDataURL('image/png');
+  if(d.length>150000){g.globalCompositeOperation='destination-over';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);d=c.toDataURL('image/jpeg',.85)}
+  URL.revokeObjectURL(u);majEglise({logo:d});document.activeElement.blur();vue()};
+ i.onerror=()=>alert('Image illisible.');i.src=u}
+const MODULES={Biens:biens,Lettres:()=>courrier('lettre'),Invitations:()=>courrier('invitation'),Registres:registres,'Nouveaux venus':venus,'Église':eglise,'Présences':presences,Calendrier:calendrier,Services:services,Promesses:promesses,Budget:budgets,Export:exports};
 function vue(){if(!moi)return;let out='';
  if(recu){const x=data.contributions.find(c=>c.id===recu);if(x&&x.statut==='confirme'){$('#app').innerHTML=`<div class="recu">${h(texteRecu(x))}</div>${actions}<p class="noprint"><button class="s" data-a="retour">Retour</button></p>`;return}recu=null}
+ if(ouvert){const x=trouve();if(x){$('#app').innerHTML=feuille(ouvert.c,x)+actions+'<p class="noprint"><button class="s" data-a="retour">Retour</button></p>';return}ouvert=null}
  if(tab==='Soldes') out=accueil();
  if(tab==='Soldes'&&anomalies()) out+=`<p>Attention : ${anomalies()} écriture(s) sans compte ou montant valide, non comptée(s). À vérifier.</p>`;
  if(tab==='Membres') out=membres();
@@ -188,9 +265,9 @@ function vue(){if(!moi)return;let out='';
   `<select id="r${h(m.id)}">${[...ROLES,'retire'].map(r=>`<option${r===m.role?' selected':''}>${r}</option>`).join('')}</select>`+btn('role',m.id,'Changer'))).join('');
  if(tab==='Rapport'){mois=mois||moisDe(new Date().toISOString());out=`<input type="month" id="mois" value="${h(mois)}" class="noprint"><div class="recu">${h(texteRapport())}</div>${actions}<small class="noprint">Aucun nom de fidèle. Les dépenses sont classées selon le mois de la demande.</small>`}
  if(['Contributions','Dépenses','Membres'].includes(tab)) out=`<input id="q" type="search" placeholder="Rechercher un nom, une date, un statut" value="${h(cherche)}" style="margin-bottom:10px">`+out;
- if(MODULES[tab]) out=(manque&&tab!=='Export'?'<p>Publiez les nouvelles règles Firebase pour utiliser ce module.</p>':'')+MODULES[tab]();
- if(tab==='Plus') out=PLUS().map(t=>`<button class="menu" data-t="${t}">${{Rapport:'Rapport mensuel',Équipe:'Équipe et rôles',Export:'Export et sauvegarde',Services:'Équipes de service',Budget:'Budget',Présences:'Présences au culte'}[t]||t}</button>`).join('')+(can('responsable')?'<button class="menu" data-a="renommer">Changer le nom de l’église</button>':'')+'<button class="menu" data-a="sortir">Se déconnecter</button>';
- const titres={Soldes:nomEglise||'Accueil',Contributions:'Entrées',Équipe:'Équipe et rôles',Rapport:'Rapport mensuel',Export:'Export et sauvegarde',Services:'Équipes de service',Présences:'Présences au culte'};
+ if(MODULES[tab]) out=(manque&&!['Export','Église'].includes(tab)?'<p>Publiez les nouvelles règles Firebase pour utiliser ce module.</p>':'')+MODULES[tab]();
+ if(tab==='Plus') out=GROUPES.map(([g,l])=>{const v=l.filter(t=>PLUS().includes(t));return v.length?`<h3>${g}</h3>`+v.map(t=>`<button class="menu" data-t="${t}">${{Rapport:'Rapport mensuel',Équipe:'Équipe et rôles',Export:'Export et sauvegarde',Services:'Équipes de service',Présences:'Présences au culte',Biens:'Biens de l’église','Église':'Adresse, numéros et logo'}[t]||t}</button>`).join(''):''}).join('')+(can('responsable')?'<button class="menu" data-a="renommer">Changer le nom de l’église</button>':'')+'<button class="menu" data-a="sortir">Se déconnecter</button>';
+ const titres={Soldes:nomEglise||'Accueil',Contributions:'Entrées',Équipe:'Équipe et rôles',Rapport:'Rapport mensuel',Export:'Export et sauvegarde',Services:'Équipes de service',Présences:'Présences au culte',Biens:'Biens de l’église','Église':'Adresse, numéros et logo'};
  const nav=[['Soldes','Accueil'],['Contributions','Entrées'],['Dépenses','Dépenses'],['Membres','Membres'],['Plus','Plus']];
  $('#app').innerHTML=`<h2 class="noprint">${h(titres[tab]||tab)}</h2>${out||'<p>Rien à afficher pour le moment.</p>'}<nav>${nav.map(([t,n])=>`<button class="${t===tab||(t==='Plus'&&PLUS().includes(tab))?'on':'s'}" data-t="${t}">${n}</button>`).join('')}</nav>`;
  const f=$('#f');if(f)f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));
@@ -200,6 +277,11 @@ function vue(){if(!moi)return;let out='';
   if(tab==='Présences')add('presences',{date:v.date,culte:v.culte,hommes:nb(v.hommes),femmes:nb(v.femmes),enfants:nb(v.enfants)});
   if(tab==='Calendrier')add('activites',v);
   if(tab==='Services')add('services',v);
+  if(tab==='Biens')add('biens',{...v,quantite:nb(v.quantite)});
+  if(tab==='Registres')add('registres',v);
+  if(tab==='Nouveaux venus')add('visiteurs',v);
+  if(tab==='Lettres'||tab==='Invitations')add('lettres',{...v,genre:tab==='Lettres'?'lettre':'invitation'});
+  if(tab==='Église')majEglise(v);
   if(tab==='Promesses')add('promesses',v);
   if(tab==='Budget')add('budgets',{...v,annee:nb(v.annee)});
   if(tab==='Contributions')add('contributions',{...v,statut:'attente'});
@@ -207,19 +289,23 @@ function vue(){if(!moi)return;let out='';
   if(tab==='Équipe')D.setDoc(D.doc(db,'users',v.uid.trim()),{eglise:moi.eglise,nom:v.nom,role:v.role}).then(()=>alert('Utilisateur ajouté')).catch(fail);
   f.reset();document.activeElement.blur();saisie=false;vue()};
  const q=$('#q');if(q){q.oninput=()=>{cherche=q.value;filtrer()};if(cherche)filtrer()}
+ const mo=$('#modele');if(mo)mo.onchange=()=>{const[objet,corps]=MODELES[mo.dataset.genre][mo.value];f.elements.objet.value=objet;f.elements.texte.value=corps};
+ const lg=$('#logo');if(lg)lg.onchange=()=>{if(lg.files[0])lireLogo(lg.files[0])};
  const sel=$('#mois');if(sel)sel.onchange=()=>{if(sel.value){mois=sel.value;sel.blur();vue()}};
 }
 $('#app').addEventListener('click',e=>{const{t,a,id,g,v}=e.target.dataset;
- if(t){tab=t;recu=null;cherche='';saisie=false;filtre='';vue()}
+ if(t){tab=t;recu=null;ouvert=null;cherche='';saisie=false;filtre='';vue()}
  if(v!==undefined){filtre=v;vue()}
  if(a==='nouveau'){tab=id;saisie=true;recu=null;cherche='';filtre='';vue();window.scrollTo(0,0)}
  if(a==='voir'){tab=id;saisie=false;cherche='';filtre=id==='Contributions'?'attente':'';vue()}
  if(a==='fermer'){saisie=false;vue()}
  if(g!==undefined){groupe=g;vue()}
  if(a==='recu'){recu=id;vue()}
- if(a==='retour'){recu=null;vue()}
+ if(a==='retour'){recu=null;ouvert=null;vue()}
+ if(a==='ouvrir'){const[c,i]=id.split('/');ouvert={c,id:i};vue();window.scrollTo(0,0)}
  if(a==='imprimer')window.print();
- if(a==='wa'){const x=recu&&data.contributions.find(c=>c.id===recu);x?partage(texteRecu(x),numero(x.membre)):partage(texteRapport())}
+ if(a==='wa'&&ouvert){const x=trouve();if(x)partage(texteFeuille(ouvert.c,x))}
+ else if(a==='wa'){const x=recu&&data.contributions.find(c=>c.id===recu);x?partage(texteRecu(x),numero(x.membre)):partage(texteRapport())}
  if(a==='modifier'){const m=data.membres.find(y=>y.id===id);const tel=prompt('Téléphone',m.tel||'');if(tel===null)return;
   const famille=prompt('Famille',m.famille||'');if(famille===null)return;const dep=prompt('Département',m.dep||'');if(dep===null)return;
   maj('membres',id,{tel,famille,dep})}
@@ -229,6 +315,13 @@ $('#app').addEventListener('click',e=>{const{t,a,id,g,v}=e.target.dataset;
    D.updateDoc(D.doc(db,'eglises',moi.eglise),{nom:n}).catch(e=>{nomEglise=avant;vue();fail(e)})}}
  if(a==='message'){const m=data.membres.find(y=>y.id===id),t=prompt('Message à '+m.nom,'Bonjour '+m.nom+', ');if(t)partage(t,tel(m.tel))}
  if(a==='partager'){const x=data.services.find(y=>y.id===id);partage(`Service ${x.equipe}, le ${jour(x.date)} : ${x.personnes}`)}
+ if(a==='present'||a==='manquant')maj('biens',id,{present:a==='present',controle:new Date().toISOString()});
+ if(a==='preter'){const qui=(prompt('Prêté à qui ?')||'').trim();if(!qui)return;const retour=prompt('Retour prévu quand ?');if(retour===null)return;maj('biens',id,{pretA:qui,retour})}
+ if(a==='rendu')maj('biens',id,{pretA:'',retour:''});
+ if(a==='etat'){const b=data.biens.find(y=>y.id===id),q=prompt('Quantité',b.quantite);if(q===null)return;
+  const e=prompt('État : 1 = Bon, 2 = À réparer, 3 = Perdu',ETATS.indexOf(b.etat)+1);if(e===null)return;const lieu=prompt('Lieu',b.lieu||'');if(lieu===null)return;
+  maj('biens',id,{quantite:Math.max(0,Math.round(Number(q)||0)),etat:ETATS[Number(e)-1]||b.etat,lieu})}
+ if(a==='accueillir'){const x=data.visiteurs.find(y=>y.id===id),t=prompt('Message à '+x.nom,'Bonjour '+x.nom+', merci de votre visite. ');if(t)partage(t,tel(x.tel))}
  if(a==='export')exporter(id);
  if(a==='suppr'&&confirm('Supprimer cette ligne ?')){const[c,i]=id.split('/');D.deleteDoc(ref(c,i)).catch(fail)}
  if(a==='role'){const r=document.getElementById('r'+id).value;
