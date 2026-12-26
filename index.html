@@ -274,11 +274,21 @@ function modifier(){const x=data[edition.c].find(y=>y.id===edition.id);if(!x)ret
   :champ('quantite','Quantité','number',x.quantite)+`<label>État<select name="etat">${ETATS.map(e=>`<option${e===x.etat?' selected':''}>${e}</option>`).join('')}</select></label>`+texte('lieu','Lieu',x.lieu)+texte('pretA','Prêté à',x.pretA)+texte('retour','Retour prévu',x.retour);
  return form('Modifier',champs)+'<button class="s principal" data-a="retour">Annuler</button>'}
 const MODULES={Transferts:transferts,Biens:biens,Lettres:()=>courrier('lettre'),Invitations:()=>courrier('invitation'),Registres:registres,'Nouveaux venus':venus,'Église':eglise,'Présences':presences,Calendrier:calendrier,Services:services,Promesses:promesses,Budget:budgets,Export:exports};
+const RUBRIQUES={'Fidèles':['Membres, nouveaux venus, présences',['Membres','Nouveaux venus','Présences']],Finances:['Entrées, dépenses, rapport',['Contributions','Dépenses','Transferts','Promesses','Budget','Rapport']],'Secrétariat':['Lettres, invitations, registres',['Lettres','Invitations','Registres']],'Vie de l’église':['Calendrier, services, biens',['Calendrier','Services','Biens']]};
+const permis=t=>['Membres','Contributions','Dépenses'].includes(t)||PLUS().includes(t);
+let rubrique='';
+function ajoutAccueil(){const d=new Date();d.setDate(d.getDate()-30);const limite=d.toLocaleDateString('fr-CA');
+ const rang=(titre,n,attr)=>n?`<button class="menu" ${attr} style="display:flex;justify-content:space-between;align-items:center;color:#152033"><span style="pointer-events:none">${titre}</span><b style="pointer-events:none;background:var(--o);border-radius:20px;padding:2px 12px">${n}</b></button>`:'';
+ const liste=rang('Entrées à confirmer',can('auditeur')?0:data.contributions.filter(x=>x.statut==='attente'&&x.par!==user.uid).length,'data-a="voir" data-id="Contributions"')
+  +rang('Dépenses à approuver',can('responsable')?data.depenses.filter(x=>x.statut==='demande'&&x.par!==user.uid).length:0,'data-a="voir" data-id="Dépenses"')
+  +rang('Nouveaux venus à appeler',gere()?data.visiteurs.filter(x=>x.date>=limite).length:0,'data-t="Nouveaux venus"');
+ return '<h2>À faire aujourd’hui</h2>'+(liste||'<p>Rien à faire pour le moment.</p>')+'<div class="deux">'+Object.entries(RUBRIQUES).filter(([,[,l]])=>l.some(permis)).map(([n,[texte]])=>`<button class="case" data-r="${n}" style="text-align:left;color:var(--b);border-top:4px solid var(--o)"><b style="display:block;pointer-events:none">${n}</b><small style="pointer-events:none">${texte}</small></button>`).join('')+'</div>'}
 function vue(){if(!moi)return;let out='';
  if(recu){const x=data.contributions.find(c=>c.id===recu);if(x&&x.statut==='confirme'){$('#app').innerHTML=`<div class="recu">${h(texteRecu(x))}</div>${actions}<p class="noprint"><button class="s" data-a="retour">Retour</button></p>`;return}recu=null}
  if(ouvert){const x=trouve();if(x){$('#app').innerHTML=feuille(ouvert.c,x)+actions+'<p class="noprint"><button class="s" data-a="retour">Retour</button></p>';return}ouvert=null}
  if(tab==='Soldes') out=accueil();
  if(tab==='Soldes'&&anomalies()) out+=`<p>Attention : ${anomalies()} écriture(s) sans compte ou montant valide, non comptée(s). À vérifier.</p>`;
+ if(tab==='Soldes') out+=ajoutAccueil();
  if(tab==='Membres') out=membres();
  if(tab==='Contributions') out=saisir('Nouvelle entrée',form('Nouvelle entrée',`${champ('date','Date','date',aujourdhui())}<select name="type">${opts(TYPES)}</select><select name="membre"><option value="">Collecte anonyme</option>${opts(data.membres.map(m=>m.nom))}</select>${montant}<select name="compte">${opts(COMPTES)}</select><select name="fonds">${opts(FONDS)}</select>`))+puces([['','Toutes'],['attente','À confirmer'],['confirme','Confirmées']])+
   data.contributions.filter(x=>!filtre||x.statut===filtre).map(x=>ligne(`${h(x.type)}, <b>${h(argent(x.montant,x.devise))}</b>`,h(`${x.membre||'Anonyme'}, ${x.compte}, ${jour(quand(x))}, saisi par ${x.parNom}, ${x.statut}${x.motif?' : '+x.motif:''}`),
@@ -292,7 +302,8 @@ function vue(){if(!moi)return;let out='';
  if(['Contributions','Dépenses','Membres'].includes(tab)) out=`<input id="q" type="search" placeholder="Rechercher un nom, une date, un statut" value="${h(cherche)}" style="margin-bottom:10px">`+out;
  if(MODULES[tab]) out=(manque&&!['Export','Église'].includes(tab)?'<p>Publiez les nouvelles règles Firebase pour utiliser ce module.</p>':'')+MODULES[tab]();
  if(tab==='Plus') out=GROUPES.map(([g,l])=>{const v=l.filter(t=>PLUS().includes(t));return v.length?`<h3>${g}</h3>`+v.map(t=>`<button class="menu" data-t="${t}">${{Rapport:'Rapport mensuel',Équipe:'Équipe et rôles',Export:'Export et sauvegarde',Services:'Équipes de service',Présences:'Présences au culte',Biens:'Biens de l’église','Église':'Adresse, numéros et logo'}[t]||t}</button>`).join(''):''}).join('')+(can('responsable')?'<button class="menu" data-a="renommer">Changer le nom de l’église</button>':'')+'<button class="menu" data-a="sortir">Se déconnecter</button>';
- const titres={Soldes:nomEglise||'Accueil',Contributions:'Entrées',Équipe:'Équipe et rôles',Rapport:'Rapport mensuel',Export:'Export et sauvegarde',Services:'Équipes de service',Présences:'Présences au culte',Biens:'Biens de l’église','Église':'Adresse, numéros et logo'};
+ if(tab==='Rubrique') out=RUBRIQUES[rubrique][1].filter(permis).map(t=>`<button class="menu" data-t="${t}">${t==='Contributions'?'Entrées':t}</button>`).join('');
+ const titres={Rubrique:rubrique,Soldes:nomEglise||'Accueil',Contributions:'Entrées',Équipe:'Équipe et rôles',Rapport:'Rapport mensuel',Export:'Export et sauvegarde',Services:'Équipes de service',Présences:'Présences au culte',Biens:'Biens de l’église','Église':'Adresse, numéros et logo'};
  const nav=[['Soldes','Accueil'],['Contributions','Entrées'],['Dépenses','Dépenses'],['Membres','Membres'],['Plus','Plus']];
  $('#app').innerHTML=`<h2 class="noprint">${h(titres[tab]||tab)}</h2>${out||'<p>Rien à afficher pour le moment.</p>'}<nav>${nav.map(([t,n])=>`<button class="${t===tab||(t==='Plus'&&PLUS().includes(tab))?'on':'s'}" data-t="${t}">${n}</button>`).join('')}</nav>`;
  if(edition){const m=modifier();if(m)$('#app').innerHTML=m;else edition=null}
@@ -326,6 +337,7 @@ function vue(){if(!moi)return;let out='';
  const sel=$('#mois');if(sel)sel.onchange=()=>{if(sel.value){mois=sel.value;sel.blur();vue()}};
 }
 $('#app').addEventListener('click',e=>{const{t,a,id,g,v}=e.target.dataset;
+ const r=e.target.dataset.r;if(r){rubrique=r;tab='Rubrique';vue();window.scrollTo(0,0)}
  if(t){edition=null;tab=t;recu=null;ouvert=null;cherche='';saisie=false;filtre='';vue()}
  if(v!==undefined){filtre=v;vue()}
  if(a==='nouveau'){tab=id;saisie=true;recu=null;cherche='';filtre='';vue();window.scrollTo(0,0)}
