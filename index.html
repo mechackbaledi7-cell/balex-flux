@@ -35,7 +35,7 @@ const h=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const fail=e=>alert('Action refusée ou impossible : '+(e.code||e.message));
 const argent=(c,d)=>(c/100).toLocaleString('fr-FR')+' '+d;
 const opts=a=>a.map(x=>`<option>${h(x)}</option>`).join('');
-const TYPES=['Dîme','Offrande ordinaire','Prémices','Action de grâce','Construction','Mission','Aumône','Offrande spéciale'];
+const TYPES=['Dîme','Offrande ordinaire','Prémices','Action de grâce','Construction','Mission','Aumône','Offrande spéciale','Collecte carburant','Collecte instruments','Salubrité','Loyer','Électricité et eau','Soutien au pasteur','Vœu','Semence','Offrande des enfants','Solidarité'];
 const COMPTES=['Caisse','Banque','Mobile money'], FONDS=['Général','Construction','Mission','Social'];
 const ROLES=['tresorier','comptable','compteur','auditeur','responsable'];
 const vide=()=>({membres:[],contributions:[],depenses:[],presences:[],activites:[],promesses:[],budgets:[],services:[]});
@@ -189,7 +189,7 @@ function vue(){if(!moi)return;let out='';
  if(tab==='Rapport'){mois=mois||moisDe(new Date().toISOString());out=`<input type="month" id="mois" value="${h(mois)}" class="noprint"><div class="recu">${h(texteRapport())}</div>${actions}<small class="noprint">Aucun nom de fidèle. Les dépenses sont classées selon le mois de la demande.</small>`}
  if(['Contributions','Dépenses','Membres'].includes(tab)) out=`<input id="q" type="search" placeholder="Rechercher un nom, une date, un statut" value="${h(cherche)}" style="margin-bottom:10px">`+out;
  if(MODULES[tab]) out=(manque&&tab!=='Export'?'<p>Publiez les nouvelles règles Firebase pour utiliser ce module.</p>':'')+MODULES[tab]();
- if(tab==='Plus') out=PLUS().map(t=>`<button class="menu" data-t="${t}">${{Rapport:'Rapport mensuel',Équipe:'Équipe et rôles',Export:'Export et sauvegarde',Services:'Équipes de service',Budget:'Budget',Présences:'Présences au culte'}[t]||t}</button>`).join('')+'<button class="menu" data-a="sortir">Se déconnecter</button>';
+ if(tab==='Plus') out=PLUS().map(t=>`<button class="menu" data-t="${t}">${{Rapport:'Rapport mensuel',Équipe:'Équipe et rôles',Export:'Export et sauvegarde',Services:'Équipes de service',Budget:'Budget',Présences:'Présences au culte'}[t]||t}</button>`).join('')+(can('responsable')?'<button class="menu" data-a="renommer">Changer le nom de l’église</button>':'')+'<button class="menu" data-a="sortir">Se déconnecter</button>';
  const titres={Soldes:nomEglise||'Accueil',Contributions:'Entrées',Équipe:'Équipe et rôles',Rapport:'Rapport mensuel',Export:'Export et sauvegarde',Services:'Équipes de service',Présences:'Présences au culte'};
  const nav=[['Soldes','Accueil'],['Contributions','Entrées'],['Dépenses','Dépenses'],['Membres','Membres'],['Plus','Plus']];
  $('#app').innerHTML=`<h2 class="noprint">${h(titres[tab]||tab)}</h2>${out||'<p>Rien à afficher pour le moment.</p>'}<nav>${nav.map(([t,n])=>`<button class="${t===tab||(t==='Plus'&&PLUS().includes(tab))?'on':'s'}" data-t="${t}">${n}</button>`).join('')}</nav>`;
@@ -224,6 +224,9 @@ $('#app').addEventListener('click',e=>{const{t,a,id,g,v}=e.target.dataset;
   const famille=prompt('Famille',m.famille||'');if(famille===null)return;const dep=prompt('Département',m.dep||'');if(dep===null)return;
   maj('membres',id,{tel,famille,dep})}
  if(a==='sortir')A.signOut(auth);
+ if(a==='renommer'&&can('responsable')){const n=(prompt('Nouveau nom de l’église',nomEglise)||'').trim();
+  if(n&&n!==nomEglise){const avant=nomEglise;nomEglise=n;vue();
+   D.updateDoc(D.doc(db,'eglises',moi.eglise),{nom:n}).catch(e=>{nomEglise=avant;vue();fail(e)})}}
  if(a==='message'){const m=data.membres.find(y=>y.id===id),t=prompt('Message à '+m.nom,'Bonjour '+m.nom+', ');if(t)partage(t,tel(m.tel))}
  if(a==='partager'){const x=data.services.find(y=>y.id===id);partage(`Service ${x.equipe}, le ${jour(x.date)} : ${x.personnes}`)}
  if(a==='export')exporter(id);
