@@ -66,7 +66,8 @@ const ERR={'permission-denied':'Vous n’avez pas le droit de faire cette action
 const fail=e=>alert(ERR[e.code]||'Action impossible. Vérifiez la connexion et réessayez.');
 const argent=(c,d)=>(c/100).toLocaleString('fr-FR')+' '+d;
 const opts=a=>a.map(x=>`<option>${h(x)}</option>`).join('');
-const TYPES=['Dîme','Offrande ordinaire','Prémices','Action de grâce','Construction','Mission','Aumône','Offrande spéciale','Collecte carburant','Collecte instruments','Salubrité','Loyer','Électricité et eau','Soutien au pasteur','Vœu','Semence','Offrande des enfants','Solidarité'];
+const CATEGORIES={"Dîmes et offrandes": ["Dîme", "Offrande ordinaire", "Offrande spéciale", "Offrande Galates 6:6", "Offrande des enfants", "Prémices", "Action de grâce", "Vœu", "Semence", "Don spécial"], "Travaux et biens": ["Construction", "Achat de terrain", "Réparations", "Chaises et bancs", "Sonorisation", "Collecte instruments", "Groupe électrogène", "Collecte carburant", "Sécurité et gardiennage"], "Charges et administration": ["Loyer", "Électricité et eau", "Salubrité", "Soutien au pasteur", "Primes des ouvriers", "Fournitures de bureau", "Impression et photocopies", "Communication et Internet", "Taxes et documents officiels"], "Culte et déplacements": ["Sainte Cène", "Décoration", "Transport serviteur", "Entretien du véhicule"], "Mission et événements": ["Mission", "Évangélisation", "Convention et séminaire", "Anniversaire de l’église", "Fête de Noël", "Retraite"], "Collecte en Groupes": ["Culte de Jeunes", "Culte des mamans", "Cultes des papas", "École du dimanche", "Collecte des Chorales"], "Entraide": ["Aumône", "Solidarité", "Malades", "Deuil", "Mariage", "Veuves et orphelins", "Aide scolaire"], "Autres": ["Vente à l’église", "Autre"]};
+const TYPES=Object.values(CATEGORIES).flat();
 const COMPTES=['Caisse','Banque','Mobile money'], FONDS=['Général','Construction','Mission','Social'];
 const ROLES=['tresorier','comptable','compteur','auditeur','responsable'];
 const vide=()=>({membres:[],contributions:[],depenses:[],presences:[],activites:[],promesses:[],budgets:[],services:[],biens:[],registres:[],visiteurs:[],lettres:[],transferts:[]});
@@ -306,7 +307,8 @@ async function restaurer(f){try{const d=JSON.parse(await f.text()).donnees;if(!d
   if(c!=='membres')Object.assign(o,{par:user.uid,parNom:moi.nom,creeLe:new Date().toISOString()});
   D.setDoc(ref(c,x.id),o).catch(fail)}
  alert('Restauration lancée.')}catch(e){alert('Ce fichier n’est pas une sauvegarde Balex Flux valide.')}}
-document.addEventListener('change',e=>{if(e.target.id==='restaurer'&&e.target.files[0]){restaurer(e.target.files[0]);e.target.value=''}});
+document.addEventListener('change',e=>{if(e.target.id==='type'){const a=e.target.value==='Autre',i=document.getElementById('precision');i.hidden=!a;i.required=a;document.getElementById('verset').hidden=e.target.value!=='Offrande Galates 6:6'}
+ if(e.target.id==='restaurer'&&e.target.files[0]){restaurer(e.target.files[0]);e.target.value=''}});
 function ajoutAccueil(){const d=new Date();d.setDate(d.getDate()-30);const limite=d.toLocaleDateString('fr-CA');
  const rang=(titre,n,attr)=>n?`<button class="menu" ${attr} style="display:flex;justify-content:space-between;align-items:center;color:#152033"><span style="pointer-events:none">${titre}</span><b style="pointer-events:none;background:var(--o);border-radius:20px;padding:2px 12px">${n}</b></button>`:'';
  const liste=rang('Entrées à confirmer',can('auditeur')?0:data.contributions.filter(x=>x.statut==='attente'&&x.par!==user.uid).length,'data-a="voir" data-id="Contributions"')
@@ -321,7 +323,7 @@ function vue(){if(!moi)return;let out='';
  if(tab==='Soldes') out+=ajoutAccueil();
  if(tab==='Export'&&can('responsable')) setTimeout(()=>{if(!document.getElementById('restaurer'))document.getElementById('app').insertAdjacentHTML('afterbegin','<label>Restaurer une sauvegarde (membres, visiteurs, registres)<input type="file" id="restaurer" accept=".json"></label>')});
  if(tab==='Membres') out=membres();
- if(tab==='Contributions') out=saisir('Nouvelle entrée',form('Nouvelle entrée',`${champ('date','Date','date',aujourdhui())}<select name="type">${opts(TYPES)}</select><select name="membre"><option value="">Collecte anonyme</option>${opts(data.membres.map(m=>m.nom))}</select>${montant}<select name="compte">${opts(COMPTES)}</select><select name="fonds">${opts(FONDS)}</select>`))+puces([['','Toutes'],['attente','À confirmer'],['confirme','Confirmées']])+
+ if(tab==='Contributions') out=saisir('Nouvelle entrée',form('Nouvelle entrée',`${champ('date','Date','date',aujourdhui())}<select name="type" id="type">${Object.entries(CATEGORIES).map(([g,l])=>`<optgroup label="${g}">${opts(l)}</optgroup>`).join('')}</select><small id="verset" hidden>« Que celui à qui l’on enseigne la parole fasse part de tous ses biens à celui qui l’enseigne. » Galates 6:6</small><input name="precision" id="precision" placeholder="Précisez (obligatoire)" maxlength="60" hidden><select name="membre"><option value="">Collecte anonyme</option>${opts(data.membres.map(m=>m.nom))}</select>${montant}<select name="compte">${opts(COMPTES)}</select><select name="fonds">${opts(FONDS)}</select>`))+puces([['','Toutes'],['attente','À confirmer'],['confirme','Confirmées']])+
   data.contributions.filter(x=>!filtre||x.statut===filtre).map(x=>ligne(`${h(x.type)}, <b>${h(argent(x.montant,x.devise))}</b>`,h(`${x.membre||'Anonyme'}, ${x.compte}, ${jour(quand(x))}, saisi par ${x.parNom}, ${x.statut}${x.motif?' : '+x.motif:''}`),
    (x.statut==='attente'&&x.par!==user.uid&&!can('auditeur')?btn('confirmer',x.id,'Confirmer'):'')+(x.statut==='confirme'?btn('recu',x.id,'Reçu'):'')+(x.statut!=='annule'&&can('responsable','tresorier')?btn('annuler',x.id,'Annuler'):''))).join('');
  if(tab==='Dépenses') out=saisir('Nouvelle dépense',form('Demande de dépense',`<input name="motif" placeholder="Motif" required>${montant}<select name="fonds">${opts(FONDS)}</select>`))+
@@ -340,6 +342,7 @@ function vue(){if(!moi)return;let out='';
  if(edition){const m=modifier();if(m)$('#app').innerHTML=m;else edition=null}
  const f=$('#f');if(f)f.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(f));
   if(v.montant)v.montant=Math.round(v.montant*100);
+  if(tab==='Contributions'){if(v.type==='Autre'){const t=(v.precision||'').trim();if(!t)return alert('Précisez le type d’entrée.');v.type='Autre : '+t}delete v.precision}
   if(edition){const{c,id}=edition,x=data[c].find(y=>y.id===id);
    if(c==='membres'&&v.nom!==x.nom)v.anciens=[...(x.anciens||[]),x.nom];
    if(c==='biens')v.quantite=Math.max(0,Math.round(Number(v.quantite)||0));
