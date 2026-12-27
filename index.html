@@ -26,6 +26,17 @@ nav button.on{color:var(--b);font-weight:700;border-top-color:var(--o)}
 .invit{border-bottom:1px dashed #777;padding:10px 4px;font:14px/1.45 Georgia,serif;break-inside:avoid;display:flex;flex-direction:column}.invit .tete{margin-bottom:4px;padding-bottom:4px}.invit .tete img{width:40px;height:40px}.invit .tete b{font-size:14px}.invit .titre{margin:4px 0}.invit .signe{margin-top:auto;min-height:36px}
 @page{size:A4;margin:8mm}
 @media print{header,nav,.noprint{display:none!important}body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{padding:0;max-width:none}.page{border-radius:0;padding:0;margin:0}.invit{height:90mm;overflow:hidden}}
+body:has(#connexion){background:#f7f8fb}body:has(#connexion) header{display:none}body:has(#connexion) main{padding:0;margin:0 auto}
+#connexion{text-align:center}#connexion .haut{background:linear-gradient(160deg,#1d4a7a,#0d2440);color:#fff;padding:44px 16px 70px}
+#connexion h1{margin:8px 0;font-size:28px;letter-spacing:3px}#connexion .haut p{margin:0;color:#f2cd73}
+#connexion form{margin:-40px 20px 16px;background:#fff;border-radius:24px;box-shadow:0 18px 40px #0d244022;padding:24px 20px;text-align:left}
+#connexion form h2{margin:0}#connexion form p{margin:0 0 16px;color:#566377}#connexion label{display:block;font-weight:600;color:#14365c;margin-bottom:12px}
+#connexion input{width:100%;box-sizing:border-box;height:52px;margin:6px 0 0;background:#f3f5f9;border-radius:14px}
+#connexion .champ{display:block;position:relative}#connexion .champ input{padding-right:52px}
+#connexion #voir{position:absolute;right:4px;top:10px;width:44px;height:44px;margin:0;padding:8px;background:none;border:0}
+#connexion .lien{display:inline-block;width:auto;background:none;border:0;padding:10px 4px;margin:0;color:#14365c;font-weight:700}
+#connexion .droite{display:block;margin-left:auto}#connexion .entrer{width:100%;height:54px;border-radius:14px;font-weight:600}
+#connexion .nouveau{text-align:center;margin-top:14px;color:#566377}#connexion small{display:block;color:#66728a;padding-bottom:20px}
 </style></head><body><header><div class="marque"><svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Logo Balex Flux"><rect width="100" height="100" rx="24" fill="#14365c" stroke="#fff" stroke-width="3"/><g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></g></svg><div><b>BALEX FLUX</b><i>La gestion de votre église, simple et organisée</i></div></div><span id="etat"></span></header><div id="ouverture" class="noprint" style="position:fixed;inset:0;z-index:99;background:#14365c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;animation:partir .4s 2.5s forwards">
 <svg viewBox="10 10 80 80" width="180" height="180" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></svg>
 <div style="font-size:26px;font-weight:700;margin-top:16px">BALEX FLUX</div><div style="font-size:18px;margin-top:10px">La gestion de votre église,<br><span style="color:#f2cd73">simple et organisée</span></div></div>
@@ -110,9 +121,10 @@ A.onAuthStateChanged(auth,u=>{user=u;stops.forEach(f=>f());stops=[];couper();moi
   vue();},fail));
 });
 function retire(){$('#app').innerHTML='<p>Votre accès à cette église a été retiré.</p><button class="s" id="out">Se déconnecter</button>';$('#out').onclick=()=>A.signOut(auth)}
-function login(){$('#app').innerHTML=`<form id="f"><h2>Connexion</h2><input name="email" type="email" placeholder="E-mail" required><input name="mdp" type="password" placeholder="Mot de passe (6 caractères minimum)" required><button type="button" class="s" id="voir">Voir le mot de passe</button><button>Se connecter</button><button type="button" class="s" id="oubli">Mot de passe oublié ?</button><button class="s" name="new" value="1">Créer mon compte</button></form>`;
+function login(){$('#app').innerHTML=`<div id="connexion"><div class="haut"><svg viewBox="10 10 80 80" width="84" height="84" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></svg><h1>BALEX FLUX</h1><p>La gestion de votre église,<br>simple et organisée</p></div>
+<form id="f"><h2>Bienvenue</h2><p>Connectez-vous à votre église.</p><label>Adresse e-mail<input name="email" type="email" autocomplete="email" placeholder="nom@exemple.com" required></label><label>Mot de passe<span class="champ"><input name="mdp" type="password" placeholder="6 caractères minimum" required><button type="button" id="voir" aria-label="Voir le mot de passe"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14365c" stroke-width="1.8" style="pointer-events:none"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label><button type="button" class="lien droite" id="oubli">Mot de passe oublié ?</button><button class="entrer">Se connecter</button><div class="nouveau">Nouveau ici ? <button class="lien" name="new" value="1">Créer mon compte</button></div></form><small>Accès réservé à votre équipe</small></div>`;
  $('#f').onsubmit=e=>{e.preventDefault();const f=e.target;(e.submitter.name==='new'?A.createUserWithEmailAndPassword:A.signInWithEmailAndPassword)(auth,f.email.value,f.mdp.value).catch(fail)};brancherOubli();
- $('#voir').onclick=e=>{const i=$('#f').mdp,c=i.type==='password';i.type=c?'text':'password';e.target.textContent=c?'Masquer le mot de passe':'Voir le mot de passe'}}
+ $('#voir').onclick=e=>{const i=$('#f').mdp,c=i.type==='password';i.type=c?'text':'password';e.currentTarget.setAttribute('aria-label',c?'Masquer le mot de passe':'Voir le mot de passe')}}
 function brancherOubli(){$('#oubli').onclick=()=>{const m=$('#f').email.value.trim()||prompt('Votre adresse e-mail');if(!m)return;
  A.sendPasswordResetEmail(auth,m).then(()=>alert('Si un compte existe pour cette adresse, un e-mail vient d’être envoyé. Vérifiez aussi les spams.')).catch(fail)}}
 function creer(){$('#app').innerHTML=`<form id="f"><h2>Créer mon église</h2><input name="eglise" placeholder="Nom de l’église" required><input name="nom" placeholder="Votre nom" required><button>Créer</button></form><p>Vous rejoignez une église existante ? Donnez ce code à son responsable :<br><b>${h(user.uid)}</b></p><button class="s" id="out">Se déconnecter</button>`;
@@ -134,7 +146,7 @@ const valide=x=>COMPTES.includes(x.compte)&&['CDF','USD'].includes(x.devise)&&Nu
 const anomalies=()=>[...data.contributions.filter(x=>x.statut==='confirme'),...data.depenses.filter(x=>x.statut==='paye')].filter(x=>!valide(x)).length;
 const moisDe=iso=>{const d=new Date(iso);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const jour=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('fr-FR')};
-function texteRecu(x){return [`REÇU, ${nomEglise}`,`N° ${x.id.slice(-6).toUpperCase()}`,`Date : ${jour(quand(x))}`,`Reçu de : ${x.membre||'Anonyme'}`,`Nature : ${x.type}`,`Montant : ${argent(x.montant,x.devise)}`,`Fonds : ${x.fonds}`,`Mode : ${x.compte}`,`Enregistré par : ${x.parNom}`,'Merci et soyez béni.'].join('\n')}
+function texteRecu(x){return [`REÇU, ${nomEglise}`,`N° ${x.numeroRecu?String(x.numeroRecu).padStart(3,'0'):x.id.slice(-6).toUpperCase()}`,`Date : ${jour(quand(x))}`,`Reçu de : ${x.membre||'Anonyme'}`,`Nature : ${x.type}`,`Montant : ${argent(x.montant,x.devise)}`,`Fonds : ${x.fonds}`,`Mode : ${x.compte}`,`Enregistré par : ${x.parNom}`,'Merci et soyez béni.'].join('\n')}
 function numero(nom){const l=data.membres.filter(m=>m.nom===nom);if(l.length!==1)return '';let n=String(l[0].tel||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n='243'+n.slice(1);return n.length>=11?n:''}
 function texteRapport(){const L=[`RAPPORT ${mois}, ${nomEglise}`],som=(a,cle)=>{const t={};a.forEach(x=>{const k=cle(x)+'|'+x.devise;t[k]=(t[k]||0)+x.montant});return Object.entries(t).sort().map(([k,v])=>{const[n,d]=k.split('|');return `${n} : ${argent(v,d)}`})};
  const du=x=>quand(x).slice(0,7)===mois, c=data.contributions.filter(x=>x.statut==='confirme'&&valide(x)&&du(x)), d=data.depenses.filter(x=>x.statut==='paye'&&valide(x)&&du(x));
@@ -281,6 +293,20 @@ const MODULES={Transferts:transferts,Biens:biens,Lettres:()=>courrier('lettre'),
 const RUBRIQUES={'Fidèles':['Membres, nouveaux venus, présences',['Membres','Nouveaux venus','Présences']],Finances:['Entrées, dépenses, rapport',['Contributions','Dépenses','Transferts','Promesses','Budget','Rapport']],'Secrétariat':['Lettres, invitations, registres',['Lettres','Invitations','Registres']],'Vie de l’église':['Calendrier, services, biens',['Calendrier','Services','Biens']]};
 const permis=t=>['Membres','Contributions','Dépenses'].includes(t)||PLUS().includes(t);
 let rubrique='';
+function confirmer(id){const o={statut:'confirme',confirmePar:user.uid};
+ if(!navigator.onLine){alert('Sans Internet : le reçu n’aura pas de numéro de série.');return maj('contributions',id,o)}
+ const c=ref('compteurs','recus');
+ D.runTransaction(db,async t=>{const n=((await t.get(c)).data()?.n||0)+1;t.set(c,{n});t.update(ref('contributions',id),{...o,numeroRecu:n})}).catch(fail)}
+const A_RESTAURER={membres:['nom','anciens','tel','famille','dep'],visiteurs:['nom','tel','date','invite'],registres:['type','personne','date','lieu','officiant']};
+async function restaurer(f){try{const d=JSON.parse(await f.text()).donnees;if(!d||!d.membres)throw 0;
+ const l=Object.keys(A_RESTAURER).flatMap(c=>(d[c]||[]).filter(x=>x.id&&!data[c].some(y=>y.id===x.id)).map(x=>[c,x]));
+ if(!l.length)return alert('Rien à restaurer : tout est déjà présent.');
+ if(!confirm(`Remettre ${l.length} fiche(s) manquante(s) ?`))return;
+ for(const[c,x]of l){const o=Object.fromEntries(A_RESTAURER[c].filter(k=>x[k]!==undefined).map(k=>[k,x[k]]));
+  if(c!=='membres')Object.assign(o,{par:user.uid,parNom:moi.nom,creeLe:new Date().toISOString()});
+  D.setDoc(ref(c,x.id),o).catch(fail)}
+ alert('Restauration lancée.')}catch(e){alert('Ce fichier n’est pas une sauvegarde Balex Flux valide.')}}
+document.addEventListener('change',e=>{if(e.target.id==='restaurer'&&e.target.files[0]){restaurer(e.target.files[0]);e.target.value=''}});
 function ajoutAccueil(){const d=new Date();d.setDate(d.getDate()-30);const limite=d.toLocaleDateString('fr-CA');
  const rang=(titre,n,attr)=>n?`<button class="menu" ${attr} style="display:flex;justify-content:space-between;align-items:center;color:#152033"><span style="pointer-events:none">${titre}</span><b style="pointer-events:none;background:var(--o);border-radius:20px;padding:2px 12px">${n}</b></button>`:'';
  const liste=rang('Entrées à confirmer',can('auditeur')?0:data.contributions.filter(x=>x.statut==='attente'&&x.par!==user.uid).length,'data-a="voir" data-id="Contributions"')
@@ -293,6 +319,7 @@ function vue(){if(!moi)return;let out='';
  if(tab==='Soldes') out=accueil();
  if(tab==='Soldes'&&anomalies()) out+=`<p>Attention : ${anomalies()} écriture(s) sans compte ou montant valide, non comptée(s). À vérifier.</p>`;
  if(tab==='Soldes') out+=ajoutAccueil();
+ if(tab==='Export'&&can('responsable')) setTimeout(()=>{if(!document.getElementById('restaurer'))document.getElementById('app').insertAdjacentHTML('afterbegin','<label>Restaurer une sauvegarde (membres, visiteurs, registres)<input type="file" id="restaurer" accept=".json"></label>')});
  if(tab==='Membres') out=membres();
  if(tab==='Contributions') out=saisir('Nouvelle entrée',form('Nouvelle entrée',`${champ('date','Date','date',aujourdhui())}<select name="type">${opts(TYPES)}</select><select name="membre"><option value="">Collecte anonyme</option>${opts(data.membres.map(m=>m.nom))}</select>${montant}<select name="compte">${opts(COMPTES)}</select><select name="fonds">${opts(FONDS)}</select>`))+puces([['','Toutes'],['attente','À confirmer'],['confirme','Confirmées']])+
   data.contributions.filter(x=>!filtre||x.statut===filtre).map(x=>ligne(`${h(x.type)}, <b>${h(argent(x.montant,x.devise))}</b>`,h(`${x.membre||'Anonyme'}, ${x.compte}, ${jour(quand(x))}, saisi par ${x.parNom}, ${x.statut}${x.motif?' : '+x.motif:''}`),
@@ -367,7 +394,7 @@ $('#app').addEventListener('click',e=>{const{t,a,id,g,v}=e.target.dataset;
  if(a==='suppr'&&confirm('Supprimer cette ligne ?')){const[c,i]=id.split('/');D.deleteDoc(ref(c,i)).catch(fail)}
  if(a==='role'){const r=document.getElementById('r'+id).value;
   if(confirm('Appliquer le rôle « '+r+' » ?'))D.updateDoc(D.doc(db,'users',id),{role:r}).catch(fail)}
- if(a==='confirmer')maj('contributions',id,{statut:'confirme',confirmePar:user.uid});
+ if(a==='confirmer')confirmer(id);
  if(a==='annuler'){const m=prompt('Motif de l’annulation');if(m)maj('contributions',id,{statut:'annule',motif:m,annulePar:user.uid})}
  if(a==='approuver')maj('depenses',id,{statut:'approuve',approuvePar:user.uid});
  if(a==='refuser'){const m=(prompt('Motif du refus')||'').trim();if(m)maj('depenses',id,{statut:'refuse',motifRefus:m,approuvePar:user.uid})}
