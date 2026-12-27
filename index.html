@@ -47,6 +47,7 @@ body:has(#connexion){background:#f7f8fb}body:has(#connexion) header{display:none
 .s2 .inv{border:3px solid #b00000;border-radius:7mm 2mm}.s2 .gt{color:#0b4ea2;font-family:system-ui;font-weight:900;font-size:1.7em}.s2 .th{color:#b00000}
 .s3 .gt{color:#b00000;font-style:italic}.s3 .bande{background:#14365c;color:#fff;font-weight:700;padding:.2em}
 .s1 .haut .tete *{color:#fff}
+.inv{justify-content:space-evenly}.inv .sg{margin-top:0}
 @media print{.a4{zoom:1!important}}
 </style></head><body><header><div class="marque"><svg width="56" height="56" viewBox="0 0 100 100" role="img" aria-label="Logo Balex Flux"><rect width="100" height="100" rx="24" fill="#14365c" stroke="#fff" stroke-width="3"/><g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></g></svg><div><b>BALEX FLUX</b><i>La gestion de votre église, simple et organisée</i></div></div><span id="etat"></span></header><div id="ouverture" class="noprint" style="position:fixed;inset:0;z-index:99;background:#14365c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;animation:partir .3s .8s forwards">
 <svg viewBox="10 10 80 80" width="180" height="180" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></svg>
@@ -266,7 +267,7 @@ function courrier(genre){const inv=genre==='invitation',m=choix(genre)[0],[objet
  return (gere()?ajout(inv?'Nouvelle invitation':'Nouvelle lettre',`<label>Modèle<select name="modele" id="modele" data-genre="${genre}">${opts(choix(genre))}</select></label>`
   +texte('destinataire',inv?'Invité (vide : à écrire à la main)':'Destinataire','',!inv,60)+texte('objet',inv?'Titre':'Objet',objet,true,70)
   +`<label>Texte<textarea name="texte" rows="${inv?4:10}" maxlength="${inv?300:2500}" required>${h(corps)}</textarea></label>`
-  +(inv?texte('theme','Thème','',false,80)+texte('versetRef','Verset de base (référence)','',false,40)+texte('versetTexte','Texte du verset','',false,200)+texte('orateurs','Orateurs','',false,120)+'<label>Date de fin (facultatif)<input type="date" name="dateFin"></label><label>Programme (une ligne par activité)<textarea name="programme" rows="4" maxlength="500" placeholder="Vendredi 17h : Louange"></textarea></label>'+champ('dateEvt','Date de l’événement','date',aujourdhui())+champ('heure','Heure','time')+texte('lieu','Lieu',fiche.adresse||'',true,80):'')
+  +(inv?texte('theme','Thème','',false,80)+texte('versetRef','Verset de base (référence)','',false,40)+texte('versetTexte','Texte du verset','',false,200)+texte('orateurs','Orateurs','',false,120)+'<label>Date de fin (facultatif)<input type="date" name="dateFin"></label><label>Programme (une ligne par activité)<textarea name="programme" rows="4" maxlength="500" placeholder="Vendredi 17h : Louange"></textarea></label>'+'<label>Contribution ou soutien<select name="soutien"><option value="">Aucun</option><option>Contribution</option><option>Soutien</option></select></label><label>Montant (vide : libre)<input type="number" name="somme" min="0" step="any"></label><label>Monnaie<select name="monnaie"><option>CDF</option><option>USD</option></select></label>'+champ('dateEvt','Date de l’événement','date',aujourdhui())+champ('heure','Heure','time')+texte('lieu','Lieu',fiche.adresse||'',true,80):'')
   +texte('signataire','Signataire',moi.nom,true,50)+texte('fonction','Fonction','Pasteur',true,40)):'')
  +data.lettres.filter(x=>x.genre===genre).map(x=>ligne(h(x.objet),h([x.destinataire,jour(x.creeLe)].filter(Boolean).join(', ')),btn('ouvrir','lettres/'+x.id,'Ouvrir')+suppr('lettres',x.id))).join('')}
 const logoSur=v=>/^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(v||'')?v:'';
@@ -274,7 +275,7 @@ const contacts=()=>[fiche.adresse,fiche.telPasteur&&'Pasteur : '+fiche.telPasteu
 const tete=()=>`<div class="tete">${logoSur(fiche.logo)?`<img src="${logoSur(fiche.logo)}" alt="">`:''}<div><b>${h(nomEglise)}</b><small>${h(contacts())}</small></div></div>`;
 const numeroRef=x=>x.id.slice(-6).toUpperCase();
 const signature=(nom,fonction)=>`<div class="signe">${h(fonction)}<br><br><br><b>${h(nom)}</b><br><small>Signature et cachet</small></div>`;
-const STYLES={'1':['Élégant',[1,4]],'2':['Invitation d’honneur',[4,3]],'3':['Programme',[4,2]]};
+const STYLES={'1':['Élégant',[2,3,1,4]],'2':['Invitation d’honneur',[3,2,4]],'3':['Programme',[2,3,4]]};
 const periode=x=>x.dateFin?`Du ${jour(x.dateEvt)} au ${jour(x.dateFin)}`:jour(x.dateEvt);
 function invitation(x){const st=ouvert.style||'1',nb=STYLES[st][1],n=nb.includes(ouvert.n)?ouvert.n:nb[0];
  const theme=x.theme?`<div class="th">Thème : « ${h(x.theme)} »</div>`:'',verset=x.versetRef||x.versetTexte?`<div><i>${x.versetTexte?'« '+h(x.versetTexte)+' »':''}</i> <b>${h(x.versetRef)}</b></div>`:'';
@@ -283,11 +284,12 @@ function invitation(x){const st=ouvert.style||'1',nb=STYLES[st][1],n=nb.includes
  const une=st==='1'?`<div class="haut"><b class="croix">✝</b>${tete()}${titre}${theme}</div>${verset}${nom}${corps}${quand_}${qui}${prog}`
   :st==='2'?`<div class="gt">INVITATION D’HONNEUR</div>${tete()}${nom}<div><b>${h(x.objet)}</b></div>${theme}${verset}${qui}${corps}${prog}${quand_}`
   :`${tete()}<div class="gt">Invitation</div><div><b>${h(x.objet)}</b></div>${theme}${verset}${nom}${corps}${prog?'<div class="bande">LE PROGRAMME</div>'+prog:''}${qui}${quand_}`;
+ const don=x.soutien?`<div class="th">${h(x.soutien)} : ${Number(x.somme)>0?h(argent(Math.round(Number(x.somme)*100),x.monnaie)):'libre'}</div>`:'';
  setTimeout(ajuster);
  return `<div class="noprint"><label>Modèle<select data-inv="style">${Object.entries(STYLES).map(([k,[t]])=>`<option value="${k}"${k===st?' selected':''}>${k}) ${t}</option>`).join('')}</select></label><label>Par feuille A4<select data-inv="n">${nb.map(k=>`<option${k===n?' selected':''}>${k}</option>`).join('')}</select></label><p id="trop" hidden style="color:#c00000">Le texte est trop long : choisissez moins d’invitations par feuille ou raccourcissez-le.</p></div>
- <div class="a4 s${st} n${n}">${Array(n).fill(`<div class="inv">${une}<div class="sg">${signature2(x)}</div></div>`).join('')}</div>`}
+ <div class="a4 s${st} n${n}">${Array(n).fill(`<div class="inv">${une}${don}<div class="sg">${signature2(x)}</div></div>`).join('')}</div>`}
 function ajuster(){const a=document.querySelector('.a4');if(!a)return;a.style.zoom=Math.min(1,a.parentElement.clientWidth/a.offsetWidth);let trop=false;
- a.querySelectorAll('.inv').forEach(e=>{let t={1:15,2:12,3:10,4:9}[a.children.length];e.style.fontSize=t+'pt';while(e.scrollHeight>e.clientHeight+1&&t>6.5){t-=.5;e.style.fontSize=t+'pt'}if(e.scrollHeight>e.clientHeight+1)trop=true});
+ a.querySelectorAll('.inv').forEach(e=>{let t={1:22,2:17,3:13,4:10}[a.children.length];e.style.fontSize=t+'pt';while(e.scrollHeight>e.clientHeight+1&&t>6.5){t-=.5;e.style.fontSize=t+'pt'}if(e.scrollHeight>e.clientHeight+1)trop=true});
  document.getElementById('trop').hidden=!trop}
 document.addEventListener('change',e=>{const k=e.target.dataset.inv;if(k&&ouvert){ouvert[k]=k==='n'?Number(e.target.value):e.target.value;e.target.blur();vue()}});
 function feuille(c,x){
@@ -297,7 +299,7 @@ function feuille(c,x){
 const signature2=x=>`<div class="signe"><b>${h(x.signataire)}</b>, ${h(x.fonction)}</div>`;
 function texteFeuille(c,x){
  if(c==='registres')return [nomEglise,ACTES[x.type][0],'',ACTES[x.type][1](x),'',contacts()].join('\n');
- if(x.genre==='invitation')return [nomEglise,x.objet,'',x.destinataire?'À : '+x.destinataire:'',x.theme?'Thème : '+x.theme:'',x.versetRef?'Verset : '+x.versetRef:'',x.versetTexte||'',x.texte,x.orateurs?'Orateurs : '+x.orateurs:'',x.programme||'','',`${periode(x)} à ${x.heure}, ${x.lieu}`,`${x.signataire}, ${x.fonction}`,contacts()].join('\n');
+ if(x.genre==='invitation')return [nomEglise,x.objet,'',x.destinataire?'À : '+x.destinataire:'',x.theme?'Thème : '+x.theme:'',x.versetRef?'Verset : '+x.versetRef:'',x.versetTexte||'',x.texte,x.orateurs?'Orateurs : '+x.orateurs:'',x.soutien?x.soutien+' : '+(Number(x.somme)>0?argent(Math.round(Number(x.somme)*100),x.monnaie):'libre'):'',x.programme||'','',`${periode(x)} à ${x.heure}, ${x.lieu}`,`${x.signataire}, ${x.fonction}`,contacts()].join('\n');
  return [nomEglise,'Objet : '+x.objet,'À : '+x.destinataire,'',x.texte,'',`${x.signataire}, ${x.fonction}`,contacts()].join('\n')}
 const trouve=()=>ouvert&&data[ouvert.c].find(x=>x.id===ouvert.id);
 function eglise(){return (logoSur(fiche.logo)?`<img src="${logoSur(fiche.logo)}" alt="Logo de l’église" style="max-width:120px;display:block;margin-bottom:10px">`:'')
