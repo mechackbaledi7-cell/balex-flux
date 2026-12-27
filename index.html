@@ -103,7 +103,14 @@ g('oui').onclick=async()=>{if(invite){invite.prompt();const r=await invite.userC
  g('aide').textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'Dans Safari : touchez Partager, puis « Sur l’écran d’accueil ».':'Dans Chrome : touchez le menu ⋮, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ». Il est peut-être déjà installé.'};
 g('non').onclick=()=>g('inst').hidden=true;
 addEventListener('appinstalled',()=>g('inst').hidden=true)})();
-</script><main id="app">Chargement…</main>
+</script><main id="app">Chargement…</main><template id="tc"><div id="connexion"><div class="haut"><svg viewBox="10 10 80 80" width="84" height="84" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></svg><h1>BALEX FLUX</h1><p>La gestion de votre église,<br>simple et organisée</p></div>
+<form id="f"><h2>Bienvenue</h2><p>Connectez-vous à votre église.</p><label>Adresse e-mail<input name="email" type="email" autocomplete="email" placeholder="nom@exemple.com" required></label><label>Mot de passe<span class="champ"><input name="mdp" type="password" placeholder="6 caractères minimum" required><button type="button" id="voir" aria-label="Voir le mot de passe"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14365c" stroke-width="1.8" style="pointer-events:none"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label><button type="button" class="lien droite" id="oubli">Mot de passe oublié ?</button><button class="entrer">Se connecter</button><div class="nouveau">Nouveau ici ? <button class="lien" name="new" value="1">Créer mon compte</button></div></form><small>Accès réservé à votre équipe</small></div></template><script>
+(()=>{let deja;try{deja=localStorage.getItem('connecte')}catch(e){}if(deja)return;
+const app=document.getElementById('app');app.innerHTML=document.getElementById('tc').innerHTML;
+app.querySelector('form').onsubmit=e=>e.preventDefault();
+app.querySelectorAll('button').forEach(b=>b.disabled=true);app.querySelector('.entrer').textContent='Préparation…';
+setTimeout(()=>{const b=app.querySelector('.entrer');if(b&&b.disabled)b.textContent='Connexion lente, patientez…'},15000)})();
+</script>
 <script type="module">
 const V='https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const {initializeApp}=await import(V+'app.js');
@@ -141,6 +148,7 @@ const add=(n,o)=>D.addDoc(col(n),{...o,par:user.uid,parNom:moi.nom,creeLe:new Da
 const maj=(n,id,o)=>D.updateDoc(ref(n,id),o).catch(fail);
 
 A.onAuthStateChanged(auth,u=>{user=u;stops.forEach(f=>f());stops=[];couper();moi=null;tab='Soldes';
+ try{u?localStorage.setItem('connecte','1'):localStorage.removeItem('connecte')}catch(e){}
  if(!u) return login();
  $('#app').innerHTML='<p style="text-align:center;padding:40px 16px;font-weight:700;color:#14365c">Ouverture de votre église…</p>';
  stops.push(D.onSnapshot(D.doc(db,'users',u.uid),s=>{
@@ -175,7 +183,7 @@ A.onAuthStateChanged(auth,u=>{user=u;stops.forEach(f=>f());stops=[];couper();moi
   vue();},fail));
 });
 function retire(){$('#app').innerHTML='<p>Votre accès à cette église a été retiré.</p><button class="s" id="out">Se déconnecter</button>';$('#out').onclick=()=>A.signOut(auth)}
-function login(){$('#app').innerHTML=`<div id="connexion"><div class="haut"><svg viewBox="10 10 80 80" width="84" height="84" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></svg><h1>BALEX FLUX</h1><p>La gestion de votre église,<br>simple et organisée</p></div>
+function login(){const avant=['email','mdp'].map(n=>document.querySelector('#connexion [name='+n+']')?.value||'');setTimeout(()=>avant.forEach((v,i)=>{const c=document.querySelector('#connexion [name='+['email','mdp'][i]+']');if(c&&v)c.value=v}));$('#app').innerHTML=`<div id="connexion"><div class="haut"><svg viewBox="10 10 80 80" width="84" height="84" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke="#f2b93b" d="M22 38C36 22 50 52 70 38M62 27L75 36L65 48"/><path stroke="#fff" d="M78 65C64 81 50 51 30 65M38 76L25 67L35 55"/></svg><h1>BALEX FLUX</h1><p>La gestion de votre église,<br>simple et organisée</p></div>
 <form id="f"><h2>Bienvenue</h2><p>Connectez-vous à votre église.</p><label>Adresse e-mail<input name="email" type="email" autocomplete="email" placeholder="nom@exemple.com" required></label><label>Mot de passe<span class="champ"><input name="mdp" type="password" placeholder="6 caractères minimum" required><button type="button" id="voir" aria-label="Voir le mot de passe"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14365c" stroke-width="1.8" style="pointer-events:none"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label><button type="button" class="lien droite" id="oubli">Mot de passe oublié ?</button><button class="entrer">Se connecter</button><div class="nouveau">Nouveau ici ? <button class="lien" name="new" value="1">Créer mon compte</button></div></form><small>Accès réservé à votre équipe</small></div>`;
  $('#f').onsubmit=e=>{e.preventDefault();const f=e.target;(e.submitter.name==='new'?A.createUserWithEmailAndPassword:A.signInWithEmailAndPassword)(auth,f.email.value,f.mdp.value).catch(fail)};brancherOubli();
  $('#voir').onclick=e=>{const i=$('#f').mdp,c=i.type==='password';i.type=c?'text':'password';e.currentTarget.setAttribute('aria-label',c?'Masquer le mot de passe':'Voir le mot de passe')}}
